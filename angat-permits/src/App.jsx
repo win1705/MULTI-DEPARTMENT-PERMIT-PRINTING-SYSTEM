@@ -226,16 +226,26 @@ export default function App() {
     );
   });
 
-  // Delete single log
-  const handleDeleteLog = async (id) => {
+   // Delete single log (with confirmation)
+  const handleDeleteLog = async (id, businessName = '') => {
+    const label = businessName ? `"${businessName}"` : 'this log record';
+    const confirmed = window.confirm(
+      `Sigurado ka bang gusto mong i-delete ang ${label}?\n\nHindi na ito maibabalik.`
+    );
+    if (!confirmed) return;
+
     if (!supabase) return;
     const { error } = await supabase.from('permit_logs').delete().eq('id', id);
-    if (!error) {
-      setRecentLogs((prev) => prev.filter((item) => item.id !== id));
-      if (editingLogId === id) setEditingLogId(null);
-      if (lastPrintedLog?.id === id) setLastPrintedLog(null);
+    if (error) {
+      alert('Failed to delete log: ' + error.message);
+      return;
     }
+
+    setRecentLogs((prev) => prev.filter((item) => item.id !== id));
+    if (editingLogId === id) setEditingLogId(null);
+    if (lastPrintedLog?.id === id) setLastPrintedLog(null);
   };
+
 
   // Export to Excel (.xlsx) with separate sheets per department
   const handleExportExcel = () => {
@@ -1401,8 +1411,8 @@ export default function App() {
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
-                      <button
-                        onClick={() => handleDeleteLog(log.id)}
+                                            <button
+                        onClick={() => handleDeleteLog(log.id, log.business_name)}
                         className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition cursor-pointer"
                         title="Delete log"
                       >
