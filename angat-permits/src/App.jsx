@@ -134,11 +134,39 @@ const SealPlaceholder = ({ label }) => {
 };
 
 export default function App() {
-  const [common, setCommon] = useState(INITIAL_COMMON);
-  const [mpdo, setMpdo] = useState(INITIAL_MPDO);
-  const [mho, setMho] = useState(INITIAL_MHO);
-  const [ome, setOme] = useState(INITIAL_OME);
-  const [menro, setMenro] = useState(INITIAL_MENRO);
+   const [common, setCommon] = useState(EMPTY_COMMON);
+  const [mpdo, setMpdo] = useState({
+    ...INITIAL_MPDO,
+    lcDecisionNo: '',
+    tctArpNo: '',
+    projectLocation: '',
+    landArea: '',
+    buildingArea: '',
+    zcNo: '',
+  });
+  const [mho, setMho] = useState({
+    ...INITIAL_MHO,
+    sanitaryPermitNo: '',
+  });
+  const [ome, setOme] = useState({
+    ...INITIAL_OME,
+    certificateNo: '',
+    feePaid: '',
+    characterOfOccupancy: '',
+    occupancyCertNo: '',
+    occupancyDateIssued: '',
+  });
+  const [menro, setMenro] = useState({
+    ...INITIAL_MENRO,
+    seriesNo: '',
+    eccCnc: '',
+    check1: '',
+    check2: '',
+    check3: '',
+    check4: '',
+    desludgingDate: '',
+  });
+
 
   // 'mpdo' | 'mho' | 'ome' | 'menro' | 'all' | 'logs'
   const [activeTab, setActiveTab] = useState('mpdo');
