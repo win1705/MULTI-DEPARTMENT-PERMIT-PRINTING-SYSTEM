@@ -166,6 +166,7 @@ export default function App() {
   const [recentLogs, setRecentLogs] = useState([]);
   const [logFilter, setLogFilter] = useState('all'); // 'all' | 'today' | 'week' | 'month'
   const [logSearch, setLogSearch] = useState('');
+  const [logDeptFilter, setLogDeptFilter] = useState('ALL'); // 'ALL' | 'MPDO' | 'MHO' | 'OME' | 'MENRO'
 
   const fetchLogs = async () => {
     if (!supabase) return;
@@ -184,7 +185,7 @@ export default function App() {
     fetchLogs();
   }, []);
 
-  // Filter logs by date & search text
+  // Filter logs by date, department & search text
   const filteredLogs = recentLogs.filter((log) => {
     const logDate = new Date(log.created_at);
     const now = new Date();
@@ -201,8 +202,13 @@ export default function App() {
         logDate.getMonth() === now.getMonth() &&
         logDate.getFullYear() === now.getFullYear();
     }
-
     if (!dateMatch) return false;
+
+    // Filter per department
+    if (logDeptFilter !== 'ALL') {
+      const depts = (log.departments || '').toUpperCase();
+      if (!depts.includes(logDeptFilter)) return false;
+    }
 
     const q = logSearch.trim().toLowerCase();
     if (!q) return true;
@@ -223,7 +229,7 @@ export default function App() {
     }
   };
 
-  // Export to CSV / Excel
+  // Export to CSV / Excel (per department)
   const handleExportCSV = () => {
     if (filteredLogs.length === 0) return;
 
@@ -269,12 +275,91 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const todayStr = new Date().toISOString().slice(0, 10);
+    const deptSlug = logDeptFilter.toLowerCase();
     link.href = url;
-    link.setAttribute('download', `angat-permit-logs-${logFilter}-${todayStr}.csv`);
+    link.setAttribute('download', `angat-permit-logs-${deptSlug}-${logFilter}-${todayStr}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  };
+
+  // Export to PDF (landscape print preview where user selects "Save as PDF")
+  const handleExportPDF = () => {
+    if (filteredLogs.length === 0) return;
+
+    const title = `Angat Permit Logs — ${logDeptFilter === 'ALL' ? 'All Departments' : logDeptFilter}`;
+    const dateLabel =
+      logFilter === 'all'
+        ? 'All Records'
+        : logFilter === 'today'
+        ? 'Today'
+        : logFilter === 'week'
+        ? 'Last 7 Days'
+        : 'This Month';
+
+    const rowsHtml = filteredLogs
+      .map(
+        (log, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${new Date(log.created_at).toLocaleString('en-PH', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}</td>
+          <td><strong>${log.business_name || '—'}</strong></td>
+          <td>${log.owner_name || '—'}</td>
+          <td>${log.departments || '—'}</td>
+          <td>${log.or_no || '—'}</td>
+          <td style="text-align:right;">${log.amount ? '₱' + log.amount : '—'}</td>
+        </tr>`
+      )
+      .join('');
+
+    const win = window.open('', '_blank', 'width=1000,height=700');
+    if (!win) return;
+
+    win.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>${title}</title>
+          <style>
+            @page { size: landscape; margin: 12mm; }
+            body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #111; }
+            h2 { margin: 0 0 4px 0; font-size: 16px; }
+            .meta { margin-bottom: 12px; color: #555; font-size: 11px; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+            th { background: #f1f5f9; font-size: 10px; text-transform: uppercase; }
+          </style>
+        </head>
+        <body>
+          <h2>${title}</h2>
+          <div class="meta">Filter: ${dateLabel} • Total Records: ${filteredLogs.length} • Generated: ${new Date().toLocaleString('en-PH')}</div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date &amp; Time</th>
+                <th>Business Name</th>
+                <th>Owner</th>
+                <th>Departments</th>
+                <th>O.R. No.</th>
+                <th style="text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </body>
+      </html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 250);
   };
 
   // Close dropdown when clicking outside
@@ -1073,6 +1158,7 @@ export default function App() {
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Showing {filteredLogs.length} of {recentLogs.length} recorded prints
+            {logDeptFilter !== 'ALL' ? ` • ${logDeptFilter}` : ''}
           </p>
         </div>
 
@@ -1080,59 +1166,90 @@ export default function App() {
           <button
             onClick={handleExportCSV}
             disabled={filteredLogs.length === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            Export CSV / Excel ({filteredLogs.length})
+            Export CSV ({filteredLogs.length})
+          </button>
+
+          <button
+            onClick={handleExportPDF}
+            disabled={filteredLogs.length === 0}
+            className="flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            Export PDF ({filteredLogs.length})
           </button>
         </div>
       </div>
 
       {/* Filters & Search Bar */}
-      <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex gap-1.5">
-          {[
-            ['all', 'All Records'],
-            ['today', 'Today'],
-            ['week', 'Last 7 Days'],
-            ['month', 'This Month'],
-          ].map(([val, lbl]) => (
-            <button
-              key={val}
-              onClick={() => setLogFilter(val)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition cursor-pointer ${
-                logFilter === val
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-              }`}
-            >
-              {lbl}
-            </button>
-          ))}
+      <div className="p-4 border-b border-slate-200 space-y-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          {/* Date Filter */}
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              ['all', 'All Records'],
+              ['today', 'Today'],
+              ['week', 'Last 7 Days'],
+              ['month', 'This Month'],
+            ].map(([val, lbl]) => (
+              <button
+                key={val}
+                onClick={() => setLogFilter(val)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition cursor-pointer ${
+                  logFilter === val
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          {/* Search */}
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={logSearch}
+              onChange={(e) => setLogSearch(e.target.value)}
+              placeholder="Filter logs (Business, Owner, OR, Dept)..."
+              className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-8 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+            />
+            {logSearch && (
+              <button
+                onClick={() => setLogSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={logSearch}
-            onChange={(e) => setLogSearch(e.target.value)}
-            placeholder="Filter logs (Business, Owner, OR, Dept)..."
-            className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-8 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
-          />
-          {logSearch && (
+        {/* Department Filter Row */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-slate-500 mr-1">Department:</span>
+          {['ALL', 'MPDO', 'MHO', 'OME', 'MENRO'].map((dept) => (
             <button
-              onClick={() => setLogSearch('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              key={dept}
+              onClick={() => setLogDeptFilter(dept)}
+              className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border transition cursor-pointer ${
+                logDeptFilter === dept
+                  ? 'bg-emerald-700 text-white border-emerald-700'
+                  : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+              }`}
             >
-              <X className="w-3.5 h-3.5" />
+              {dept}
             </button>
-          )}
+          ))}
         </div>
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto">
+      <div className="overflow-x-auto max-h-[calc(100vh-300px)] overflow-y-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead className="bg-slate-100 text-slate-700 font-semibold sticky top-0 border-b border-slate-200 z-10">
             <tr>
