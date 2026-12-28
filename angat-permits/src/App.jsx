@@ -327,11 +327,10 @@ export default function App() {
     XLSX.writeFile(wb, `angat-permit-logs-${logFilter}-${todayStr}.xlsx`);
   };
 
-  // Export to PDF (landscape print preview where user selects "Save as PDF")
+    // Export to PDF — separate page per department (landscape)
   const handleExportPDF = () => {
     if (filteredLogs.length === 0) return;
 
-    const title = `Angat Permit Logs — ${logDeptFilter === 'ALL' ? 'All Departments' : logDeptFilter}`;
     const dateLabel =
       logFilter === 'all'
         ? 'All Records'
@@ -341,27 +340,69 @@ export default function App() {
         ? 'Last 7 Days'
         : 'This Month';
 
-    const rowsHtml = filteredLogs
-      .map(
-        (log, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td>${new Date(log.created_at).toLocaleString('en-PH', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}</td>
-          <td><strong>${log.business_name || '—'}</strong></td>
-          <td>${log.owner_name || '—'}</td>
-          <td>${log.departments || '—'}</td>
-          <td>${log.or_no || '—'}</td>
-          <td style="text-align:right;">${log.amount ? '₱' + log.amount : '—'}</td>
-        </tr>`
-      )
+    const generatedAt = new Date().toLocaleString('en-PH');
+
+    // Kung ALL ang filter, i-group per department (MPDO, MHO, OME, MENRO).
+    // Kung specific dept lang ang napili, yun lang ang gagawan ng page.
+    const targetDepts =
+      logDeptFilter === 'ALL'
+        ? ['MPDO', 'MHO', 'OME', 'MENRO']
+        : [logDeptFilter];
+
+    const sectionsHtml = targetDepts
+      .map((dept) => {
+        const deptLogs = filteredLogs.filter((log) =>
+          (log.departments || '').toUpperCase().includes(dept)
+        );
+        if (deptLogs.length === 0) return '';
+
+        const rowsHtml = deptLogs
+          .map(
+            (log, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${new Date(log.created_at).toLocaleString('en-PH', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}</td>
+              <td><strong>${log.business_name || '—'}</strong></td>
+              <td>${log.owner_name || '—'}</td>
+              <td>${log.departments || '—'}</td>
+              <td>${log.or_no || '—'}</td>
+              <td style="text-align:right;">${log.amount ? '₱' + log.amount : '—'}</td>
+            </tr>`
+          )
+          .join('');
+
+        return `
+          <section class="dept-page">
+            <h2>Angat Permit Logs — ${dept}</h2>
+            <div class="meta">Filter: ${dateLabel} • Total ${dept} Records: ${deptLogs.length} • Generated: ${generatedAt}</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Date &amp; Time</th>
+                  <th>Business Name</th>
+                  <th>Owner</th>
+                  <th>Departments</th>
+                  <th>O.R. No.</th>
+                  <th style="text-align:right;">Amount</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </section>`;
+      })
+      .filter(Boolean)
       .join('');
 
+    if (!sectionsHtml) return;
+
+    const title = `Angat Permit Logs — ${logDeptFilter === 'ALL' ? 'All Departments (Per Page)' : logDeptFilter}`;
     const win = window.open('', '_blank', 'width=1000,height=700');
     if (!win) return;
 
@@ -372,7 +413,9 @@ export default function App() {
           <title>${title}</title>
           <style>
             @page { size: landscape; margin: 12mm; }
-            body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #111; }
+            body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #111; margin: 0; }
+            .dept-page { page-break-after: always; break-after: page; }
+            .dept-page:last-child { page-break-after: auto; break-after: auto; }
             h2 { margin: 0 0 4px 0; font-size: 16px; }
             .meta { margin-bottom: 12px; color: #555; font-size: 11px; }
             table { width: 100%; border-collapse: collapse; }
@@ -380,24 +423,7 @@ export default function App() {
             th { background: #f1f5f9; font-size: 10px; text-transform: uppercase; }
           </style>
         </head>
-        <body>
-          <h2>${title}</h2>
-          <div class="meta">Filter: ${dateLabel} • Total Records: ${filteredLogs.length} • Generated: ${new Date().toLocaleString('en-PH')}</div>
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Date &amp; Time</th>
-                <th>Business Name</th>
-                <th>Owner</th>
-                <th>Departments</th>
-                <th>O.R. No.</th>
-                <th style="text-align:right;">Amount</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </body>
+        <body>${sectionsHtml}</body>
       </html>
     `);
     win.document.close();
@@ -1499,26 +1525,51 @@ export default function App() {
 
       {/* SIDEBAR: Clean Light Mode Single Entry Form */}
       <aside className="no-print w-full lg:w-[400px] xl:w-[430px] bg-white border-r border-slate-200 flex flex-col lg:h-screen lg:sticky lg:top-0 overflow-hidden shrink-0 shadow-sm">
-        {/* Sidebar Header */}
+              {/* Sidebar Header */}
         <div className="p-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-emerald-700" />
-                Angat Permit System
-              </h1>
-              <p className="text-[11px] text-slate-600 mt-0.5">
-                Multi-Department A4 Printing Hub
-              </p>
+          <div className="flex items-center justify-between gap-2">
+            {/* Logos + Title sa iisang row */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-1 shrink-0">
+                <img
+                  src="/angat-seal.png"
+                  alt="Angat Seal"
+                  className="w-8 h-8 object-contain"
+                />
+                <img
+                  src="/bagong-pilipinas.png"
+                  alt="Bagong Pilipinas"
+                  className="w-8 h-8 object-contain"
+                />
+                <img
+                  src="/bplo-logo.png"
+                  alt="BPLO Angat"
+                  className="w-8 h-8 object-contain"
+                />
+              </div>
+
+              <div className="min-w-0 border-l border-slate-300 pl-2.5">
+                <h1 className="text-[13px] font-bold leading-tight text-slate-900 truncate">
+                  Municipality of Angat
+                </h1>
+                <p className="text-[11px] font-semibold text-emerald-700 leading-tight truncate">
+                  Permit System
+                </p>
+                <p className="text-[9.5px] text-slate-500 leading-tight truncate">
+                  Multi-Department A4 Hub
+                </p>
+              </div>
             </div>
+
             <button
               onClick={handleReset}
-              className="p-1.5 bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-500 rounded-md transition cursor-pointer"
+              className="p-1.5 bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-500 rounded-md transition cursor-pointer shrink-0"
               title="Reset / Clear Form"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
           </div>
+
 
           {/* Editing Mode Indicator Banner */}
           {editingLogId && (
