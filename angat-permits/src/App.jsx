@@ -1,0 +1,1430 @@
+import React, { useState } from 'react';
+import {
+  Printer,
+  RotateCcw,
+  CheckSquare,
+  Square,
+  ChevronDown,
+  ChevronRight,
+  Building2,
+  HeartPulse,
+  HardHat,
+  Leaf,
+  FileText,
+  Layers,
+} from 'lucide-react';
+
+// Initial realistic sample data matching the user's reference forms
+const INITIAL_COMMON = {
+  businessName: 'Delrio Home Made',
+  ownerName: 'Maureen Del Rosario',
+  address: 'Sta. Lucia, Angat, Bulacan',
+  contactNo: '0917-123-4567',
+  typeOfBusiness: 'Baking',
+  orNo: '1',
+  amount: '730.00',
+  datePaid: '2026-12-28',
+  dateIssued: '2026-12-28',
+};
+
+const INITIAL_MPDO = {
+  lcDecisionNo: '0001',
+  seriesOf: '2027',
+  tctArpNo: 'TCT-123456',
+  projectLocation: 'Sta. Lucia, Angat, Bulacan',
+  rightOverLand: 'Owned / Leasehold',
+  landArea: '120.00',
+  buildingArea: '80.00',
+  evaluationOfFacts:
+    'Under the 2017-2027 Comprehensive Land Use Plan (CLUP), this area is zoned for residential/commercial use. The proposed baking establishment conforms with the zoning regulations of the Municipality of Angat.',
+  decision: 'Locational Clearance Granted.',
+  zcNo: 'NEW-2027-001',
+  planningOfficer: 'ENGR. ARNEL M. TRINIDAD JR.',
+  mayorName: 'REYNANTE S. BAUTISTA',
+};
+
+const INITIAL_MHO = {
+  sanitaryPermitNo: 'SP-2027-0001',
+  expirationDate: 'December 31, 2026',
+  recommendingOfficer: 'ARLENE A. PAYUMO',
+  healthOfficer: 'JIMMY H. CRUZ, MD, FPCP',
+};
+
+const INITIAL_OME = {
+  certificateNo: 'CAI-2027-0001',
+  feePaid: '500.00',
+  characterOfOccupancy: 'Mercantile / Baking',
+  group: 'Group E',
+  occupancyCertNo: 'CO-2024-0192',
+  occupancyDateIssued: '2024-06-15',
+  buildingOfficial: 'JEROME T. DEL ROSARIO',
+};
+
+const INITIAL_MENRO = {
+  seriesNo: '0001-2027',
+  eccCnc: '',
+  wastewaterPermit: '',
+  wastewaterValidUntil: '',
+  pco: '',
+  pcoValidUntil: '',
+  permitToOperate: '',
+  permitToOperateValidUntil: '',
+  hazWasteGenId: '',
+  hazWasteValidUntil: '',
+  licenseToOperate: '',
+  licenseToOperateValidUntil: '',
+  check1: 'complied', // 'complied' | 'no' | ''
+  check2: 'complied',
+  check3: 'complied',
+  check4: 'complied',
+  desludgingDate: '',
+  menroOfficer: 'EVELIZA J. DE GUZMAN',
+};
+
+const EMPTY_COMMON = {
+  businessName: '',
+  ownerName: '',
+  address: '',
+  contactNo: '',
+  typeOfBusiness: '',
+  orNo: '',
+  amount: '',
+  datePaid: '',
+  dateIssued: '',
+};
+
+const formatDisplayDate = (isoDate) => {
+  if (!isoDate) return '';
+  const date = new Date(isoDate + 'T00:00:00');
+  if (isNaN(date.getTime())) return isoDate;
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+};
+
+// Official Department & Municipal Logos from /public
+const SealPlaceholder = ({ label }) => {
+  const logoMap = {
+    'Angat Seal': '/angat-seal.png',
+    MPDO: '/mpdo.png',
+    MENRO: '/menro.png',
+    Engineering: '/engineering.png',
+  };
+
+  const src = logoMap[label];
+
+  if (!src) return null;
+
+  return (
+    <img
+      src={src}
+      alt={label}
+      className="w-16 h-16 object-contain shrink-0"
+    />
+  );
+};
+
+export default function App() {
+  const [common, setCommon] = useState(INITIAL_COMMON);
+  const [mpdo, setMpdo] = useState(INITIAL_MPDO);
+  const [mho, setMho] = useState(INITIAL_MHO);
+  const [ome, setOme] = useState(INITIAL_OME);
+  const [menro, setMenro] = useState(INITIAL_MENRO);
+
+  const [activeTab, setActiveTab] = useState('mpdo'); // 'mpdo' | 'mho' | 'ome' | 'menro' | 'all'
+  const [selectedPermits, setSelectedPermits] = useState({
+    mpdo: true,
+    mho: true,
+    ome: true,
+    menro: true,
+  });
+
+  const [openSections, setOpenSections] = useState({
+    common: true,
+    mpdo: false,
+    mho: false,
+    ome: false,
+    menro: false,
+  });
+
+  const toggleSection = (key) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const toggleSelectedPermit = (key) => {
+    setSelectedPermits((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleReset = () => {
+    setCommon(EMPTY_COMMON);
+    setMpdo({
+      ...INITIAL_MPDO,
+      lcDecisionNo: '',
+      tctArpNo: '',
+      projectLocation: '',
+      landArea: '',
+      buildingArea: '',
+      zcNo: '',
+    });
+    setMho({ ...INITIAL_MHO, sanitaryPermitNo: '' });
+    setOme({
+      ...INITIAL_OME,
+      certificateNo: '',
+      feePaid: '',
+      occupancyCertNo: '',
+      occupancyDateIssued: '',
+    });
+    setMenro({
+      ...INITIAL_MENRO,
+      seriesNo: '',
+      eccCnc: '',
+      check1: '',
+      check2: '',
+      check3: '',
+      check4: '',
+      desludgingDate: '',
+    });
+  };
+
+  const handleLoadSample = () => {
+    setCommon(INITIAL_COMMON);
+    setMpdo(INITIAL_MPDO);
+    setMho(INITIAL_MHO);
+    setOme(INITIAL_OME);
+    setMenro(INITIAL_MENRO);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const selectedCount = Object.values(selectedPermits).filter(Boolean).length;
+
+  const departments = [
+    { id: 'mpdo', label: 'MPDO', full: 'Locational Clearance', icon: Building2, color: 'text-sky-400' },
+    { id: 'mho', label: 'MHO', full: 'Sanitary Permit', icon: HeartPulse, color: 'text-emerald-400' },
+    { id: 'ome', label: 'OME', full: 'Annual Inspection', icon: HardHat, color: 'text-indigo-400' },
+    { id: 'menro', label: 'MENRO', full: 'Environmental Clearance', icon: Leaf, color: 'text-lime-400' },
+  ];
+
+  // --- TEMPLATE 1: MPDO ---
+  const renderMPDO = () => (
+    <div
+      className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto flex flex-col justify-between p-[14mm] text-[11px] leading-snug print-page"
+      style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+    >
+      <div>
+        {/* Header */}
+        <div className="bg-gradient-to-r from-[#5B9BD5] to-[#4A86C8] px-4 py-3 flex items-center justify-between rounded-sm">
+          <div className="text-white">
+            <h1 className="text-[15px] font-bold tracking-tight leading-tight">
+              Municipal Planning and Development Office
+            </h1>
+            <p className="text-[11px] font-normal opacity-95">
+              Angat, Bulacan / angat.mpdc@gmail.com
+            </p>
+          </div>
+          <SealPlaceholder label="MPDO" />
+        </div>
+
+        {/* Olive-Lime Banner */}
+        <div className="bg-[#C5D99F] text-[#2F4F1E] text-center font-bold tracking-wider uppercase py-1.5 mt-3 text-[13px] rounded-sm border border-[#B6D084]">
+          DECISION ON LOCATIONAL CLEARANCE
+        </div>
+
+        {/* LC Decision No. Box */}
+        <div className="mt-3 flex flex-col items-center">
+          <div className="border border-black px-6 py-1 text-center font-bold text-[12px] min-w-[270px] tabular-nums">
+            LC Decision No. {mpdo.lcDecisionNo || '______'} - Series of {mpdo.seriesOf || '______'}
+          </div>
+          <div className="text-[11px] mt-1 font-normal tabular-nums">
+            {formatDisplayDate(common.dateIssued) || '________________________'}
+          </div>
+        </div>
+
+        {/* Main Table */}
+        <table className="w-full border-collapse border border-black mt-3 text-[10.5px]">
+          <tbody>
+            <tr>
+              <td className="border border-black p-1.5 w-1/2 bg-[#EBF1DE]">
+                <div className="text-[9px] text-gray-700 font-semibold">Name of Applicant/Representative/Owner</div>
+                <div className="font-bold text-center text-[11px] min-h-[16px] mt-0.5">{common.ownerName}</div>
+              </td>
+              <td className="border border-black p-1.5 w-1/2 bg-[#EBF1DE]">
+                <div className="text-[9px] text-gray-700 font-semibold">Name of Business / Establishment</div>
+                <div className="font-bold text-center text-[11px] min-h-[16px] mt-0.5">{common.businessName}</div>
+              </td>
+            </tr>
+            <tr>
+              <td className="border border-black p-1.5">
+                <div className="flex justify-between gap-2">
+                  <div className="flex-1">
+                    <div className="text-[9px] text-gray-700 font-semibold">Address</div>
+                    <div className="font-normal text-center min-h-[15px] mt-0.5">{common.address}</div>
+                  </div>
+                  <div className="w-28 border-l border-black pl-2">
+                    <div className="text-[9px] text-gray-700 font-semibold">Contact No.</div>
+                    <div className="font-normal text-center min-h-[15px] mt-0.5 tabular-nums">{common.contactNo}</div>
+                  </div>
+                </div>
+              </td>
+              <td className="border border-black p-1.5">
+                <div className="text-[9px] text-gray-700 font-semibold">TCT No. / ARP No.</div>
+                <div className="font-normal text-center min-h-[15px] mt-0.5 tabular-nums">{mpdo.tctArpNo}</div>
+              </td>
+            </tr>
+            <tr>
+              <td className="border border-black p-1.5 bg-[#EBF1DE]">
+                <div className="text-[9px] text-gray-700 font-semibold">Name / Type of Project/Business</div>
+                <div className="font-bold text-center min-h-[15px] mt-0.5">{common.typeOfBusiness}</div>
+              </td>
+              <td className="border border-black p-1.5 bg-[#EBF1DE]">
+                <div className="text-[9px] text-gray-700 font-semibold">Project/Business Location</div>
+                <div className="font-bold text-center min-h-[15px] mt-0.5">{mpdo.projectLocation || common.address}</div>
+              </td>
+            </tr>
+            <tr>
+              <td className="border border-black p-1.5">
+                <div className="text-[9px] text-gray-700 font-semibold">Right Over Land</div>
+                <div className="font-bold text-center min-h-[15px] mt-0.5">{mpdo.rightOverLand}</div>
+              </td>
+              <td className="border border-black p-1.5">
+                <div className="flex justify-between">
+                  <div className="w-1/2 pr-2 border-r border-black">
+                    <div className="text-[9px] text-gray-700 font-semibold">Land Area</div>
+                    <div className="font-bold text-center mt-0.5 tabular-nums">
+                      {mpdo.landArea || '0.00'} <span className="text-[9px] font-semibold">SQ. M</span>
+                    </div>
+                  </div>
+                  <div className="w-1/2 pl-2">
+                    <div className="text-[9px] text-gray-700 font-semibold">Building</div>
+                    <div className="font-bold text-center mt-0.5 tabular-nums">
+                      {mpdo.buildingArea || '0.00'} <span className="text-[9px] font-semibold">SQ.M</span>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td colSpan={2} className="border border-black p-2 bg-[#EBF1DE]">
+                <div className="text-[9px] text-gray-700 font-semibold mb-1">Evaluation of Facts</div>
+                <p className="text-center text-[10.5px] leading-relaxed px-2 min-h-[44px]">
+                  {mpdo.evaluationOfFacts}
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td colSpan={2} className="border border-black p-2">
+                <div className="text-[9px] text-gray-700 font-semibold">Decision</div>
+                <div className="text-center font-bold italic text-[14px] mt-0.5">{mpdo.decision}</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Conditions */}
+        <div className="mt-4 text-[10px] space-y-3">
+          <div>
+            <div className="font-bold uppercase text-[10px] mb-1">CONDITIONS:</div>
+            <ul className="space-y-0.5 pl-1">
+              <li>[/] All conditions stipulated herein form part of this decision and are subject to monitoring.</li>
+              <li>[/] Non-compliance therewith shall be a cause for cancellation or legal action.</li>
+              <li>[/] Applicable requirements and provisions of existing laws shall be complied with.</li>
+              <li>[/] No activity other than applied for and granted shall be conducted within the project site.</li>
+              <li>[/] No expansion, alteration or improvement shall be done without clearance with this office.</li>
+              <li>[/] Any misrepresentation, false statement or allegation material to the issuance of this decision shall be sufficient cause for its revocation.</li>
+            </ul>
+          </div>
+          <div>
+            <div className="font-bold uppercase text-[10px] mb-1">ADDITIONAL CONDITIONS:</div>
+            <ul className="space-y-0.5 pl-1">
+              <li>[/] Provision as to setback, yard requirements, bulk, easement area &amp; height shall strictly conform with the requirements of the National Building Code of the Philippines.</li>
+              <li>[/] This decision shall be considered revoked if project is not commenced within one (1) year.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer & Signatories */}
+      <div className="mt-6">
+        <div className="flex justify-between items-end">
+          <div className="text-[10px] space-y-1 bg-[#EBF1DE] p-2.5 border border-gray-400 min-w-[205px] tabular-nums">
+            <div className="flex justify-between gap-4">
+              <span className="font-semibold text-gray-800">ZC No.:</span>
+              <span className="font-bold">{mpdo.zcNo || 'NEW-'}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="font-semibold text-gray-800">O.R. No.:</span>
+              <span className="font-bold">{common.orNo || '0'}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="font-semibold text-gray-800">Amount:</span>
+              <span className="font-bold">₱{common.amount || '0.00'}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="font-semibold text-gray-800">Date:</span>
+              <span className="font-bold">{formatDisplayDate(common.datePaid) || '—'}</span>
+            </div>
+          </div>
+
+          <div className="text-center w-64">
+            <div className="border-t border-black pt-1 font-bold text-[11px]">{mpdo.planningOfficer}</div>
+            <div className="text-[10px] text-gray-800">Planning Officer III</div>
+          </div>
+        </div>
+
+        <div className="mt-6 text-center">
+          <div className="text-[10px] text-left pl-[28%] mb-5 text-gray-800">Noted by:</div>
+          <div className="font-bold text-[11.5px]">{mpdo.mayorName}</div>
+          <div className="text-[10px] text-gray-800">Municipal Mayor</div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // --- TEMPLATE 2: MHO ---
+  const renderMHO = () => (
+    <div
+      className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto p-[14mm] print-page"
+      style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+    >
+      <div className="border-[6px] border-[#7BB661] h-full w-full p-8 flex flex-col justify-between">
+        <div>
+          {/* Header */}
+          <div className="flex items-center justify-center gap-5">
+            <SealPlaceholder label="Angat Seal" />
+            <div className="text-center" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+              <div className="text-[11px] uppercase tracking-wide">REPUBLIC OF THE PHILIPPINES</div>
+              <div className="text-[11px] uppercase tracking-wide">PROVINCE OF BULACAN</div>
+              <div className="text-[11px] uppercase tracking-wide">MUNICIPALITY OF ANGAT</div>
+              <div className="text-[14px] font-bold uppercase tracking-wider mt-1.5">
+                MUNICIPAL HEALTH OFFICE
+              </div>
+            </div>
+            <div className="w-16 shrink-0" />
+          </div>
+
+          {/* Green Banner */}
+          <div className="bg-[#7BB661] text-white text-center font-bold text-[19px] tracking-wide uppercase py-2.5 px-6 mx-auto mt-8 max-w-[92%]">
+            SANITARY PERMIT TO OPERATE
+          </div>
+
+          {/* Fields */}
+          <div className="mt-10 space-y-6 text-[13px]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+            <div className="flex items-end gap-3">
+              <span className="shrink-0 text-gray-900">Issued to</span>
+              <div className="flex-1 text-center">
+                <div className="border-b-2 border-black font-bold text-[16px] pb-0.5 min-h-[26px]">
+                  {common.businessName || common.ownerName}
+                </div>
+                <div className="text-[11px] italic mt-1" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                  (Registered Name)
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-center">
+              <div className="w-full border-b-2 border-black text-center font-bold text-[15px] pb-0.5 min-h-[26px]">
+                {common.typeOfBusiness}
+              </div>
+              <div className="text-[11px] italic mt-1" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                (Type of Establishment)
+              </div>
+            </div>
+
+            <div className="flex items-end gap-3 pt-2">
+              <span className="shrink-0 text-gray-900">Address</span>
+              <div className="flex-1 border-b-2 border-black text-center font-semibold text-[14px] pb-0.5 min-h-[24px]">
+                {common.address}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 pt-4 text-[12.5px] tabular-nums">
+              <div className="flex items-end gap-2">
+                <span className="shrink-0 text-gray-900">Sanitary Permit No.</span>
+                <div className="flex-1 border-b border-black text-center font-bold pb-0.5 min-h-[20px]">
+                  {mho.sanitaryPermitNo}
+                </div>
+              </div>
+              <div className="flex items-end gap-2">
+                <span className="shrink-0 text-gray-900">Date Issued:</span>
+                <div className="flex-1 border-b border-black text-center font-bold pb-0.5 min-h-[20px]">
+                  {formatDisplayDate(common.dateIssued)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-end gap-3 max-w-[75%] text-[12.5px] tabular-nums">
+              <span className="shrink-0 text-gray-900">Date of Expiration:</span>
+              <div className="flex-1 border-b border-black text-center font-bold text-[14px] pb-0.5 min-h-[22px]">
+                {mho.expirationDate}
+              </div>
+            </div>
+          </div>
+
+          {/* Notice */}
+          <p className="mt-10 text-center text-[12px] text-gray-900 leading-relaxed px-4" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+            This permit is not transferable and will be revoked for violation of the Sanitary Rules,
+            Laws or Regulations of <strong>P.D. 522 &amp; P.D. 856</strong> and Pertinent Local Ordinances.
+          </p>
+        </div>
+
+        {/* Signatories */}
+        <div className="mt-12" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+          <div className="space-y-8">
+            <div className="w-72">
+              <div className="text-[12px] font-bold mb-6">Recommending Approval:</div>
+              <div className="text-center">
+                <div className="font-bold text-[13px] border-t border-black pt-1">
+                  {mho.recommendingOfficer}
+                </div>
+                <div className="text-[10.5px] font-semibold text-gray-800">
+                  SANITARY INSPECTOR - OIC
+                </div>
+              </div>
+            </div>
+
+            <div className="w-72">
+              <div className="text-[12px] font-bold mb-6">Approved by:</div>
+              <div className="text-center">
+                <div className="font-bold text-[13px] border-t border-black pt-1" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                  {mho.healthOfficer}
+                </div>
+                <div className="text-[11px] text-gray-800" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                  Municipal Health Officer
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-center font-bold text-[14px] uppercase tracking-wide mt-14" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+            (THIS MUST BE DISPLAYED WITHIN PUBLIC VIEW)
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // --- TEMPLATE 3: OME / OFFICE OF THE MUNICIPAL ENGINEER ---
+  const renderOME = () => (
+    <div
+      className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto p-[13mm] print-page"
+      style={{ fontFamily: '"Times New Roman", Georgia, serif' }}
+    >
+      <div className="border-[4px] double border-[#2F5496] h-full w-full p-7 flex flex-col justify-between text-[11px] leading-relaxed" style={{ borderStyle: 'double', borderWidth: '6px' }}>
+        <div>
+          {/* Header */}
+          <div className="flex items-center justify-between gap-3">
+            <SealPlaceholder label="Angat Seal" />
+            <div className="text-center">
+              <div className="text-[10.5px] italic">Republic of the Philippines</div>
+              <div className="text-[10.5px] italic">Municipality of Angat</div>
+              <div className="text-[10.5px] italic">Province of Bulacan</div>
+              <div className="text-[13px] font-bold tracking-wide mt-1 uppercase">
+                TANGGAPAN NG PUNONG PANGGUSALI
+              </div>
+              <div className="text-[10.5px] italic text-gray-800">
+                (Office of the Municipal Engineer)
+              </div>
+            </div>
+            <SealPlaceholder label="Engineering" />
+          </div>
+
+          {/* Blue Divider */}
+          <div className="border-t-[2px] border-[#2F5496] mt-3 mb-3" />
+
+          {/* Title */}
+          <div className="text-center">
+            <span className="inline-block border border-[#2F5496] bg-slate-50 px-6 py-1 font-bold text-[13.5px] tracking-wide uppercase">
+              CERTIFICATE OF ANNUAL INSPECTION
+            </span>
+          </div>
+
+          {/* Top Metadata */}
+          <div className="mt-5 flex justify-center">
+            <div className="w-72 space-y-1 text-[10.5px] tabular-nums">
+              <div className="flex items-end gap-2">
+                <span className="w-32 text-right">Certificate No.:</span>
+                <span className="flex-1 border-b border-black font-bold text-center min-h-[16px]">
+                  {ome.certificateNo}
+                </span>
+              </div>
+              <div className="flex items-end gap-2">
+                <span className="w-32 text-right">Fee Paid:</span>
+                <span className="flex-1 border-b border-black font-bold text-center min-h-[16px]">
+                  {ome.feePaid ? `₱${ome.feePaid}` : ''}
+                </span>
+              </div>
+              <div className="flex items-end gap-2">
+                <span className="w-32 text-right">Official Receipt No.:</span>
+                <span className="flex-1 border-b border-black font-bold text-center min-h-[16px]">
+                  {common.orNo}
+                </span>
+              </div>
+              <div className="flex items-end gap-2">
+                <span className="w-32 text-right">Date Paid:</span>
+                <span className="flex-1 border-b border-black font-bold text-center min-h-[16px]">
+                  {formatDisplayDate(common.datePaid)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Date Issued right aligned */}
+          <div className="flex justify-end mt-4">
+            <div className="w-44 text-center tabular-nums">
+              <div className="border-b border-black font-bold text-[10.5px] min-h-[16px]">
+                {formatDisplayDate(common.dateIssued)}
+              </div>
+              <div className="text-[9.5px] text-gray-800">Date Issued</div>
+            </div>
+          </div>
+
+          {/* Intro */}
+          <p className="mt-5 indent-8 text-justify text-[11px]">
+            This Certificate of Annual Inspection is issued/granted pursuant to pertinent provision of
+            Rule III of the National Building Code, <strong>PD 1096</strong>.
+          </p>
+
+          {/* Details Fields */}
+          <div className="mt-4 space-y-2 text-[10.5px] px-4 tabular-nums">
+            <div className="flex items-end gap-2">
+              <span className="w-44 shrink-0">Name of Owner/Lessee:</span>
+              <span className="flex-1 border-b border-black font-bold px-2 min-h-[16px]">
+                {common.ownerName} {common.businessName ? `(${common.businessName})` : ''}
+              </span>
+            </div>
+            <div className="flex items-end gap-4">
+              <div className="flex items-end gap-2 flex-1">
+                <span className="w-44 shrink-0">Character of Occupancy:</span>
+                <span className="flex-1 border-b border-black font-bold px-2 min-h-[16px]">
+                  {ome.characterOfOccupancy || common.typeOfBusiness}
+                </span>
+              </div>
+              <div className="flex items-end gap-2 w-40">
+                <span className="shrink-0">Group:</span>
+                <span className="flex-1 border-b border-black font-bold text-center min-h-[16px]">
+                  {ome.group}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-end gap-2">
+              <span className="w-44 shrink-0">Located at/along:</span>
+              <span className="flex-1 border-b border-black font-bold px-2 min-h-[16px]">
+                {common.address}
+              </span>
+            </div>
+            <div className="flex items-end gap-4">
+              <div className="flex items-end gap-2 flex-1">
+                <span className="w-44 shrink-0">Under Certificate of Occupancy No.:</span>
+                <span className="flex-1 border-b border-black font-bold px-2 min-h-[16px]">
+                  {ome.occupancyCertNo}
+                </span>
+              </div>
+              <div className="flex items-end gap-2 w-48">
+                <span className="shrink-0">Date Issued:</span>
+                <span className="flex-1 border-b border-black font-bold text-center min-h-[16px]">
+                  {formatDisplayDate(ome.occupancyDateIssued)}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-end gap-4">
+              <div className="flex items-end gap-2 flex-1">
+                <span className="w-44 shrink-0">With Official Receipt No.:</span>
+                <span className="flex-1 border-b border-black font-bold px-2 min-h-[16px]">
+                  {common.orNo}
+                </span>
+              </div>
+              <div className="flex items-end gap-2 w-48">
+                <span className="shrink-0">Date Paid:</span>
+                <span className="flex-1 border-b border-black font-bold text-center min-h-[16px]">
+                  {formatDisplayDate(common.datePaid)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Legal Paragraphs */}
+          <div className="mt-6 space-y-3 text-justify text-[10.5px] leading-relaxed">
+            <p className="indent-8">
+              The Owner/Lessee shall properly maintain the building/structure to enhance architectural
+              well-being, structural stability, sanitation and fire-protective properties and shall not be
+              occupied or used for purposes other than its intended use as stated above.
+            </p>
+            <p className="indent-8">
+              No alteration/addition/repairs/new electrical/electronics and/or mechanical/plumbing/sanitary
+              installation shall be made thereon without a permit therefore.
+            </p>
+            <p className="indent-8">
+              The designer is aware that under Article 1723 of the Civil Code of the Philippines he is
+              responsible for damages if within fifteen (15) years from the completion of the structure,
+              it should collapse due to defect in the plans or specifications or defect in the ground.
+              He is therefore enjoined to conduct annual inspections of the structure to ensure that the
+              conditions under which the structure were designed are not violated or abused.
+            </p>
+            <p className="indent-8">
+              A certified copy thereof shall be posted within the premises of the building and shall not
+              be removed without authority from the Municipal Engineer.
+            </p>
+          </div>
+        </div>
+
+        {/* Signatory & Note */}
+        <div className="mt-8">
+          <div className="flex justify-end pr-4">
+            <div className="text-center w-64">
+              <div className="border-t border-black pt-1 font-bold text-[12px]">
+                {ome.buildingOfficial}
+              </div>
+              <div className="text-[10px] tracking-wide uppercase">MUNICIPAL ENGINEER</div>
+            </div>
+          </div>
+
+          <div className="mt-8 text-[9.5px] text-gray-900 leading-snug">
+            <div className="font-bold mb-1">Note:</div>
+            <p className="indent-6 text-justify">
+              The owner/occupant of the building under the character of occupancy, Group B to J shall
+              notify in writing the Office of the Municipal Engineer for granting/issuance of an Annual
+              Inspection Certificate after one (1) year from the date of the issuance of this certificate
+              and yearly thereafter.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // --- TEMPLATE 4: MENRO ---
+  const renderMENRO = () => (
+    <div
+      className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto p-[13mm] text-[10.5px] flex flex-col justify-between print-page"
+      style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+    >
+      <div>
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2">
+          <SealPlaceholder label="Angat Seal" />
+          <div className="text-center">
+            <div className="text-[10px] italic">Republic of the Philippines</div>
+            <div className="text-[10px] italic">Province of Bulacan</div>
+            <div className="text-[10px] italic">Municipality of Angat</div>
+            <div className="text-[12.5px] font-bold text-[#2B5B26] tracking-tight mt-0.5 uppercase">
+              OFFICE OF THE MUNICIPAL ENVIRONMENT AND NATURAL RESOURCES
+            </div>
+            <div className="text-[9.5px] italic text-gray-800 tabular-nums">Tel. No. (044) 792-3243 loc. 116</div>
+          </div>
+          <SealPlaceholder label="MENRO" />
+        </div>
+
+        {/* Green Rule & Banner */}
+        <div className="border-t-[3px] border-[#2B5B26] mt-2.5 mb-2" />
+        <div className="bg-[#2B5B26] text-white text-center font-bold text-[16px] py-1.5 tracking-wide rounded-[2px]">
+          Environmental Inspection Clearance
+        </div>
+
+        {/* Series Box */}
+        <div className="flex justify-end mt-2.5">
+          <div className="border border-black px-3 py-1.5 text-[9.5px] min-w-[185px] leading-snug tabular-nums">
+            <div className="flex justify-between gap-2">
+              <span className="font-semibold">SERIES NO.:</span>
+              <span className="font-bold">{menro.seriesNo || '—'}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="font-semibold">OR NO.:</span>
+              <span className="font-bold">{common.orNo || '—'}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="font-semibold">AMOUNT:</span>
+              <span className="font-bold">{common.amount || '0.00'}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Business Fields */}
+        <div className="mt-2 space-y-1.5 max-w-[85%] text-[10.5px] tabular-nums">
+          {[
+            ['Business Name:', common.businessName],
+            ['Owner:', common.ownerName],
+            ['Address:', common.address],
+            ['Contact No.:', common.contactNo],
+            ['Type of Business:', common.typeOfBusiness],
+            ['Date Issued:', formatDisplayDate(common.dateIssued)],
+            ['ECC/CNC:', menro.eccCnc],
+          ].map(([label, val]) => (
+            <div key={label} className="flex items-end gap-2">
+              <span className="w-32 text-right font-bold shrink-0">{label}</span>
+              <span className="flex-1 border-b border-black px-1.5 font-normal min-h-[16px]">
+                {val}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Big Establishment Compliance */}
+        <div className="mt-4">
+          <div className="font-bold text-[10px]">
+            <span className="text-[#2B5B26] italic">MENRO COMPLIANCE:</span>{' '}
+            <span className="italic">(FOR BIG ESTABLISHMENT/PIGGERY/POULTRY/FACTORY/CRUSHING PLANT/HOSPITAL/CLINIC)</span>
+          </div>
+          <div className="mt-2 pl-6 space-y-2 text-[10px] tabular-nums">
+            {[
+              ['Wastewater Discharge Permit:', menro.wastewaterPermit, menro.wastewaterValidUntil],
+              ['Pollution Control Officer:', menro.pco, menro.pcoValidUntil],
+              ['Permit to Operate:', menro.permitToOperate, menro.permitToOperateValidUntil],
+              ['HazWasteGenID:', menro.hazWasteGenId, menro.hazWasteValidUntil],
+              ['License to Operate:', menro.licenseToOperate, menro.licenseToOperateValidUntil],
+            ].map(([label, val, valid]) => (
+              <div key={label} className="space-y-1">
+                <div className="flex items-end gap-2 max-w-[75%]">
+                  <span className="font-bold shrink-0">{label}</span>
+                  <span className="flex-1 border-b border-gray-500 px-1 min-h-[14px]">{val}</span>
+                </div>
+                <div className="flex items-end gap-2 max-w-[55%] pl-4">
+                  <span className="font-bold shrink-0">Valid Until:</span>
+                  <span className="flex-1 border-b border-gray-500 px-1 min-h-[14px]">
+                    {formatDisplayDate(valid)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Small Establishment Compliance */}
+        <div className="mt-5">
+          <div className="flex justify-between items-end mb-1.5">
+            <div className="font-bold text-[10px]">
+              <span className="text-[#2B5B26] italic">MENRO COMPLIANCE</span>{' '}
+              <span className="italic">(FOR SMALL ESTABLISHMENT/BUSINESS/STORE)</span>
+            </div>
+            <div className="flex gap-8 pr-6 font-bold text-[9.5px]">
+              <span>COMPLIED</span>
+              <span>NO</span>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 text-[9.5px] pl-2">
+            {[
+              { key: 'check1', num: 1, text: 'FOLLOWS SEGREGATION AT SOURCE', note: '(ORDINANCE NO. 2017-001)' },
+              { key: 'check2', num: 2, text: 'TWO CONTAINER BINS FOR BIO/NON-BIO/RECYCLABLE', note: '' },
+              { key: 'check3', num: 3, text: 'CLEANLINESS OF STORE AREA ANYTIME OF THE DAY', note: '' },
+              { key: 'check4', num: 4, text: 'HYGIENIC SEPTIC TANK', note: '' },
+            ].map((item) => (
+              <div key={item.key} className="flex items-center justify-between pr-8">
+                <div className="font-bold">
+                  {item.num} &nbsp; {item.text}{' '}
+                  {item.note && <span className="text-[#2B5B26] italic">{item.note}</span>}
+                </div>
+                <div className="flex gap-12 items-center">
+                  <div className="w-4 h-4 border border-black flex items-center justify-center font-bold text-[11px]">
+                    {menro[item.key] === 'complied' ? '✓' : ''}
+                  </div>
+                  <div className="w-4 h-4 border border-[#2B5B26] flex items-center justify-center font-bold text-[11px] text-[#2B5B26]">
+                    {menro[item.key] === 'no' ? '✓' : ''}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 pl-10 flex items-end gap-2 max-w-[80%] text-[9.5px] tabular-nums">
+            <span className="font-bold shrink-0">DATE OF DESLUDGING OF SEPTIC TANK (latest):</span>
+            <span className="flex-1 border-b border-black px-2 font-normal min-h-[15px]">
+              {formatDisplayDate(menro.desludgingDate)}
+            </span>
+          </div>
+        </div>
+
+        {/* Attestation */}
+        <p className="mt-5 text-center italic text-[10px]">
+          I hereby certify that all information I have provided are true and correct, based on my knowledge.
+        </p>
+      </div>
+
+      {/* Signatories */}
+      <div className="mt-8 grid grid-cols-2 gap-8 items-end pb-2">
+        <div className="text-center">
+          <div className="font-bold text-[11.5px] border-t border-black pt-1 mx-6 min-h-[20px]">
+            {common.ownerName || '______________________'}
+          </div>
+          <div className="text-[9px] text-[#2B5B26] font-semibold">PRINTED NAME &amp; SIGNATURE</div>
+          <div className="text-[10.5px] font-bold text-[#2B5B26]">OWNER</div>
+        </div>
+
+        <div className="text-center">
+          <div className="text-[9.5px] text-left pl-6 mb-5 text-gray-800">Verified by:</div>
+          <div className="font-bold text-[11.5px] border-t border-black pt-1 mx-6">
+            {menro.menroOfficer}
+          </div>
+          <div className="text-[10px] font-bold text-[#2B5B26]">MENRO</div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderPermitById = (id) => {
+    switch (id) {
+      case 'mpdo':
+        return renderMPDO();
+      case 'mho':
+        return renderMHO();
+      case 'ome':
+        return renderOME();
+      case 'menro':
+        return renderMENRO();
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col lg:flex-row">
+      {/* Print & A4 Exact Styles */}
+      <style>{`
+        .a4-sheet {
+          width: 210mm;
+          min-height: 297mm;
+          box-sizing: border-box;
+        }
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 0;
+          }
+          body, html {
+            background: white !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .print-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            background: white !important;
+            display: block !important;
+            overflow: visible !important;
+          }
+          .a4-sheet {
+            width: 210mm !important;
+            height: 297mm !important;
+            box-shadow: none !important;
+            border: none !important;
+            margin: 0 !important;
+            page-break-after: always;
+            break-after: page;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .a4-sheet:last-child {
+            page-break-after: auto;
+            break-after: auto;
+          }
+        }
+      `}</style>
+
+      {/* SIDEBAR: Clean Light Mode Single Entry Form */}
+      <aside className="no-print w-full lg:w-[400px] xl:w-[430px] bg-white border-r border-slate-200 flex flex-col lg:h-screen lg:sticky lg:top-0 overflow-hidden shrink-0 shadow-sm">
+        {/* Sidebar Header */}
+        <div className="p-4 border-b border-slate-200 bg-slate-50">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-emerald-700" />
+                Angat Permit System
+              </h1>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                Multi-Department A4 Printing Hub
+              </p>
+            </div>
+            <div className="flex gap-1.5">
+              <button
+                onClick={handleLoadSample}
+                className="px-2.5 py-1.5 text-[11px] font-medium bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-md transition"
+                title="Load sample data"
+              >
+                Sample
+              </button>
+              <button
+                onClick={handleReset}
+                className="p-1.5 bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-500 rounded-md transition"
+                title="Reset / Clear Form"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Scrollable Form Fields */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50">
+          {/* Common Fields Section */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+            <button
+              onClick={() => toggleSection('common')}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-emerald-800 hover:bg-slate-50 transition"
+            >
+              <span>Common Business Details</span>
+              {openSections.common ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+            {openSections.common && (
+              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Business Name / Establishment</label>
+                  <input
+                    type="text"
+                    value={common.businessName}
+                    onChange={(e) => setCommon({ ...common, businessName: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600"
+                    placeholder="e.g. Delrio Home Made"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Owner / Applicant / Lessee</label>
+                  <input
+                    type="text"
+                    value={common.ownerName}
+                    onChange={(e) => setCommon({ ...common, ownerName: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600"
+                    placeholder="e.g. Maureen Del Rosario"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Address / Business Location</label>
+                  <input
+                    type="text"
+                    value={common.address}
+                    onChange={(e) => setCommon({ ...common, address: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600"
+                    placeholder="e.g. Sta. Lucia, Angat, Bulacan"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Type of Business</label>
+                    <input
+                      type="text"
+                      value={common.typeOfBusiness}
+                      onChange={(e) => setCommon({ ...common, typeOfBusiness: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Contact No.</label>
+                    <input
+                      type="text"
+                      value={common.contactNo}
+                      onChange={(e) => setCommon({ ...common, contactNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">O.R. No.</label>
+                    <input
+                      type="text"
+                      value={common.orNo}
+                      onChange={(e) => setCommon({ ...common, orNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Amount (₱)</label>
+                    <input
+                      type="text"
+                      value={common.amount}
+                      onChange={(e) => setCommon({ ...common, amount: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Date Paid</label>
+                    <input
+                      type="date"
+                      value={common.datePaid}
+                      onChange={(e) => setCommon({ ...common, datePaid: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Date Issued</label>
+                    <input
+                      type="date"
+                      value={common.dateIssued}
+                      onChange={(e) => setCommon({ ...common, dateIssued: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:outline-none focus:border-emerald-600"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* MPDO Specific */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+            <button
+              onClick={() => toggleSection('mpdo')}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-sky-700 hover:bg-slate-50 transition"
+            >
+              <span className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5" /> MPDO — Locational Clearance</span>
+              {openSections.mpdo ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+            {openSections.mpdo && (
+              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">LC Decision No.</label>
+                    <input
+                      type="text"
+                      value={mpdo.lcDecisionNo}
+                      onChange={(e) => setMpdo({ ...mpdo, lcDecisionNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Series Of</label>
+                    <input
+                      type="text"
+                      value={mpdo.seriesOf}
+                      onChange={(e) => setMpdo({ ...mpdo, seriesOf: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">TCT / ARP No.</label>
+                    <input
+                      type="text"
+                      value={mpdo.tctArpNo}
+                      onChange={(e) => setMpdo({ ...mpdo, tctArpNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">ZC No.</label>
+                    <input
+                      type="text"
+                      value={mpdo.zcNo}
+                      onChange={(e) => setMpdo({ ...mpdo, zcNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Land Area (SQ. M.)</label>
+                    <input
+                      type="text"
+                      value={mpdo.landArea}
+                      onChange={(e) => setMpdo({ ...mpdo, landArea: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Building Area (SQ. M.)</label>
+                    <input
+                      type="text"
+                      value={mpdo.buildingArea}
+                      onChange={(e) => setMpdo({ ...mpdo, buildingArea: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Right Over Land</label>
+                  <input
+                    type="text"
+                    value={mpdo.rightOverLand}
+                    onChange={(e) => setMpdo({ ...mpdo, rightOverLand: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Evaluation of Facts</label>
+                  <textarea
+                    rows={3}
+                    value={mpdo.evaluationOfFacts}
+                    onChange={(e) => setMpdo({ ...mpdo, evaluationOfFacts: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* MHO Specific */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+            <button
+              onClick={() => toggleSection('mho')}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-emerald-700 hover:bg-slate-50 transition"
+            >
+              <span className="flex items-center gap-2"><HeartPulse className="w-3.5 h-3.5" /> MHO — Sanitary Permit</span>
+              {openSections.mho ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+            {openSections.mho && (
+              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Sanitary Permit No.</label>
+                  <input
+                    type="text"
+                    value={mho.sanitaryPermitNo}
+                    onChange={(e) => setMho({ ...mho, sanitaryPermitNo: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Date of Expiration</label>
+                  <input
+                    type="text"
+                    value={mho.expirationDate}
+                    onChange={(e) => setMho({ ...mho, expirationDate: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* OME Specific */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+            <button
+              onClick={() => toggleSection('ome')}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-indigo-800 hover:bg-slate-50 transition"
+            >
+              <span className="flex items-center gap-2"><HardHat className="w-3.5 h-3.5" /> OME — Annual Inspection</span>
+              {openSections.ome ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+            {openSections.ome && (
+              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Certificate No.</label>
+                    <input
+                      type="text"
+                      value={ome.certificateNo}
+                      onChange={(e) => setOme({ ...ome, certificateNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Fee Paid (₱)</label>
+                    <input
+                      type="text"
+                      value={ome.feePaid}
+                      onChange={(e) => setOme({ ...ome, feePaid: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Character of Occupancy</label>
+                    <input
+                      type="text"
+                      value={ome.characterOfOccupancy}
+                      onChange={(e) => setOme({ ...ome, characterOfOccupancy: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Group</label>
+                    <input
+                      type="text"
+                      value={ome.group}
+                      onChange={(e) => setOme({ ...ome, group: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Cert. of Occupancy No.</label>
+                    <input
+                      type="text"
+                      value={ome.occupancyCertNo}
+                      onChange={(e) => setOme({ ...ome, occupancyCertNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Occupancy Date</label>
+                    <input
+                      type="date"
+                      value={ome.occupancyDateIssued}
+                      onChange={(e) => setOme({ ...ome, occupancyDateIssued: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* MENRO Specific */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+            <button
+              onClick={() => toggleSection('menro')}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-green-800 hover:bg-slate-50 transition"
+            >
+              <span className="flex items-center gap-2"><Leaf className="w-3.5 h-3.5" /> MENRO — Environmental Clearance</span>
+              {openSections.menro ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+            {openSections.menro && (
+              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Series No.</label>
+                    <input
+                      type="text"
+                      value={menro.seriesNo}
+                      onChange={(e) => setMenro({ ...menro, seriesNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">ECC / CNC</label>
+                    <input
+                      type="text"
+                      value={menro.eccCnc}
+                      onChange={(e) => setMenro({ ...menro, eccCnc: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Date of Desludging (Latest)</label>
+                  <input
+                    type="date"
+                    value={menro.desludgingDate}
+                    onChange={(e) => setMenro({ ...menro, desludgingDate: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                  />
+                </div>
+                <div className="pt-1">
+                  <div className="text-[11px] text-slate-600 font-semibold mb-1.5">Small Establishment Checklist</div>
+                  {[
+                    ['check1', '1. Segregation at Source'],
+                    ['check2', '2. Two Container Bins'],
+                    ['check3', '3. Cleanliness of Store Area'],
+                    ['check4', '4. Hygienic Septic Tank'],
+                  ].map(([k, lbl]) => (
+                    <div key={k} className="flex items-center justify-between text-[11px] py-1">
+                      <span className="text-slate-700">{lbl}</span>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setMenro({ ...menro, [k]: menro[k] === 'complied' ? '' : 'complied' })}
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold transition border ${
+                            menro[k] === 'complied'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          YES
+                        </button>
+                        <button
+                          onClick={() => setMenro({ ...menro, [k]: menro[k] === 'no' ? '' : 'no' })}
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold transition border ${
+                            menro[k] === 'no'
+                              ? 'bg-red-600 text-white border-red-600'
+                              : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          NO
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN AREA: Preview Toolbar + A4 Print Area */}
+      <main className="flex-1 flex flex-col min-w-0">
+        {/* Top Toolbar */}
+        <header className="no-print bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 shadow-xs">
+          {/* Department Tabs */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {departments.map((dept) => {
+              const Icon = dept.icon;
+              const isActive = activeTab === dept.id;
+              return (
+                <div key={dept.id} className="flex items-center">
+                  <button
+                    onClick={() => setActiveTab(dept.id)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-l-md text-xs font-semibold transition border ${
+                      isActive
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-400' : 'text-slate-500'}`} />
+                    {dept.label}
+                  </button>
+                  <button
+                    onClick={() => toggleSelectedPermit(dept.id)}
+                    className="px-1.5 py-1.5 bg-white border border-l-0 border-slate-300 rounded-r-md hover:bg-slate-100 text-slate-500"
+                    title={`Include ${dept.label} in Print All Selected`}
+                  >
+                    {selectedPermits[dept.id] ? (
+                      <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Square className="w-3.5 h-3.5 text-slate-300" />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+
+            <button
+              onClick={() => setActiveTab('all')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition border ml-1 ${
+                activeTab === 'all'
+                  ? 'bg-emerald-700 text-white border-emerald-700'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              All Selected ({selectedCount})
+            </button>
+          </div>
+
+          {/* Print Button */}
+          <button
+            onClick={handlePrint}
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            {activeTab === 'all' ? `Print All Selected (${selectedCount})` : `Print ${activeTab.toUpperCase()} (A4)`}
+          </button>
+        </header>
+
+        {/* A4 Preview Canvas */}
+        <div className="print-container flex-1 overflow-auto bg-slate-200/70 p-4 sm:p-8 flex flex-col items-center gap-8">
+          {activeTab === 'all' ? (
+            departments.filter((d) => selectedPermits[d.id]).length > 0 ? (
+              departments
+                .filter((d) => selectedPermits[d.id])
+                .map((d) => <div key={d.id}>{renderPermitById(d.id)}</div>)
+            ) : (
+              <div className="no-print text-center text-slate-500 py-20">
+                No permits selected. Check at least one department box above to preview and print.
+              </div>
+            )
+          ) : (
+            renderPermitById(activeTab)
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
