@@ -17,7 +17,9 @@ import {
   Download,
   History,
   Trash2,
+  Pencil,
 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { supabase } from './supabaseClient';
 
 // Initial empty/default form states
@@ -168,6 +170,10 @@ export default function App() {
   const [logSearch, setLogSearch] = useState('');
   const [logDeptFilter, setLogDeptFilter] = useState('ALL'); // 'ALL' | 'MPDO' | 'MHO' | 'OME' | 'MENRO'
 
+  // Edit / Update & Print Flow States
+  const [editingLogId, setEditingLogId] = useState(null);
+  const [lastPrintedLog, setLastPrintedLog] = useState(null);
+
   const fetchLogs = async () => {
     if (!supabase) return;
     const { data, error } = await supabase
@@ -226,62 +232,81 @@ export default function App() {
     const { error } = await supabase.from('permit_logs').delete().eq('id', id);
     if (!error) {
       setRecentLogs((prev) => prev.filter((item) => item.id !== id));
+      if (editingLogId === id) setEditingLogId(null);
+      if (lastPrintedLog?.id === id) setLastPrintedLog(null);
     }
   };
 
-  // Export to CSV / Excel (per department)
-  const handleExportCSV = () => {
-    if (filteredLogs.length === 0) return;
+  // Export to Excel (.xlsx) with separate sheets per department
+  const handleExportExcel = () => {
+    if (recentLogs.length === 0) return;
 
-    const headers = [
-      'Date Logged',
-      'Business Name',
-      'Owner Name',
-      'Address',
-      'Type of Business',
-      'Contact No.',
-      'Departments Printed',
-      'O.R. No.',
-      'Amount',
-      'Date Paid',
-      'Date Issued',
-    ];
+    const dateAndSearchFiltered = recentLogs.filter((log) => {
+      const logDate = new Date(log.created_at);
+      const now = new Date();
+      let dateMatch = true;
 
-    const escapeCsv = (val) => {
-      const str = String(val ?? '').replace(/"/g, '""');
-      return `"${str}"`;
-    };
+      if (logFilter === 'today') {
+        dateMatch = logDate.toDateString() === now.toDateString();
+      } else if (logFilter === 'week') {
+        const weekAgo = new Date();
+        weekAgo.setDate(now.getDate() - 7);
+        dateMatch = logDate >= weekAgo;
+      } else if (logFilter === 'month') {
+        dateMatch =
+          logDate.getMonth() === now.getMonth() &&
+          logDate.getFullYear() === now.getFullYear();
+      }
+      if (!dateMatch) return false;
 
-    const rows = filteredLogs.map((log) =>
-      [
-        new Date(log.created_at).toLocaleString('en-PH'),
-        log.business_name,
-        log.owner_name,
-        log.address,
-        log.type_of_business,
-        log.contact_no,
-        log.departments,
-        log.or_no,
-        log.amount,
-        log.date_paid,
-        log.date_issued,
-      ]
-        .map(escapeCsv)
-        .join(',')
-    );
+      const q = logSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        (log.business_name || '').toLowerCase().includes(q) ||
+        (log.owner_name || '').toLowerCase().includes(q) ||
+        (log.or_no || '').toLowerCase().includes(q) ||
+        (log.departments || '').toLowerCase().includes(q)
+      );
+    });
 
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    if (dateAndSearchFiltered.length === 0) return;
+
+    const mapRows = (logs) =>
+      logs.map((log) => ({
+        'Date Logged': new Date(log.created_at).toLocaleString('en-PH'),
+        'Business Name': log.business_name || '',
+        'Owner Name': log.owner_name || '',
+        Address: log.address || '',
+        'Type of Business': log.type_of_business || '',
+        'Contact No.': log.contact_no || '',
+        'Departments Printed': log.departments || '',
+        'O.R. No.': log.or_no || '',
+        Amount: log.amount || '',
+        'Date Paid': log.date_paid || '',
+        'Date Issued': log.date_issued || '',
+      }));
+
+    const wb = XLSX.utils.book_new();
+
+    // Sheet 1: All Logs
+    const wsAll = XLSX.utils.json_to_sheet(mapRows(dateAndSearchFiltered));
+    XLSX.utils.book_append_sheet(wb, wsAll, 'ALL');
+
+    // Sheets per department
+    ['MPDO', 'MHO', 'OME', 'MENRO'].forEach((dept) => {
+      const deptLogs = dateAndSearchFiltered.filter((log) =>
+        (log.departments || '').toUpperCase().includes(dept)
+      );
+      const ws = XLSX.utils.json_to_sheet(
+        deptLogs.length > 0
+          ? mapRows(deptLogs)
+          : [{ Info: `No ${dept} records for selected filter` }]
+      );
+      XLSX.utils.book_append_sheet(wb, ws, dept);
+    });
+
     const todayStr = new Date().toISOString().slice(0, 10);
-    const deptSlug = logDeptFilter.toLowerCase();
-    link.href = url;
-    link.setAttribute('download', `angat-permit-logs-${deptSlug}-${logFilter}-${todayStr}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    XLSX.writeFile(wb, `angat-permit-logs-${logFilter}-${todayStr}.xlsx`);
   };
 
   // Export to PDF (landscape print preview where user selects "Save as PDF")
@@ -450,6 +475,7 @@ export default function App() {
     setSearchQuery('');
     setSuggestions([]);
     setShowDropdown(false);
+    setEditingLogId(null);
     setMpdo({
       ...INITIAL_MPDO,
       lcDecisionNo: '',
@@ -479,6 +505,37 @@ export default function App() {
     });
   };
 
+  // Load a log record back into the form for editing
+  const handleEditLog = (log) => {
+    if (!log) return;
+    setCommon({
+      businessName: log.business_name || '',
+      ownerName: log.owner_name || '',
+      address: log.address || '',
+      contactNo: log.contact_no || '',
+      typeOfBusiness: log.type_of_business || '',
+      orNo: log.or_no || '',
+      amount: log.amount || '',
+      datePaid: log.date_paid || '',
+      dateIssued: log.date_issued || '',
+    });
+    setMpdo((prev) => ({ ...prev, projectLocation: log.address || '' }));
+    setOme((prev) => ({
+      ...prev,
+      characterOfOccupancy: log.type_of_business || prev.characterOfOccupancy,
+    }));
+    setEditingLogId(log.id);
+    setOpenSections((prev) => ({ ...prev, common: true }));
+
+    // Lipat pabalik sa permit view kung galing sa Recent Logs tab
+    const firstDept = (log.departments || '').split(',')[0].trim().toLowerCase();
+    if (['mpdo', 'mho', 'ome', 'menro'].includes(firstDept)) {
+      setActiveTab(firstDept);
+    } else {
+      setActiveTab('all');
+    }
+  };
+
   const handlePrint = async () => {
     if (supabase && (common.businessName || common.ownerName)) {
       const printedDepts =
@@ -490,20 +547,44 @@ export default function App() {
           : activeTab.toUpperCase();
 
       if (printedDepts && activeTab !== 'logs') {
-        await supabase.from('permit_logs').insert([
-          {
-            business_name: common.businessName,
-            owner_name: common.ownerName,
-            address: common.address,
-            type_of_business: common.typeOfBusiness,
-            contact_no: common.contactNo,
-            departments: printedDepts,
-            or_no: common.orNo,
-            amount: common.amount,
-            date_paid: common.datePaid,
-            date_issued: common.dateIssued,
-          },
-        ]);
+        const payload = {
+          business_name: common.businessName,
+          owner_name: common.ownerName,
+          address: common.address,
+          type_of_business: common.typeOfBusiness,
+          contact_no: common.contactNo,
+          departments: printedDepts,
+          or_no: common.orNo,
+          amount: common.amount,
+          date_paid: common.datePaid,
+          date_issued: common.dateIssued,
+        };
+
+        if (editingLogId) {
+          // UPDATE existing record (no duplicate!)
+          const { data, error } = await supabase
+            .from('permit_logs')
+            .update(payload)
+            .eq('id', editingLogId)
+            .select()
+            .single();
+
+          if (!error && data) {
+            setLastPrintedLog(data);
+            setEditingLogId(null); // Balik sa Save & Print mode
+          }
+        } else {
+          // SAVE new record
+          const { data, error } = await supabase
+            .from('permit_logs')
+            .insert([payload])
+            .select()
+            .single();
+
+          if (!error && data) {
+            setLastPrintedLog(data);
+          }
+        }
         fetchLogs();
       }
     }
@@ -1164,12 +1245,12 @@ export default function App() {
 
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={handleExportCSV}
-            disabled={filteredLogs.length === 0}
+            onClick={handleExportExcel}
+            disabled={recentLogs.length === 0}
             className="flex items-center gap-2 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            Export CSV ({filteredLogs.length})
+            Export Excel (Per Dept Sheet)
           </button>
 
           <button
@@ -1295,13 +1376,22 @@ export default function App() {
                     {log.amount ? `₱${log.amount}` : '—'}
                   </td>
                   <td className="py-3 px-4 text-center">
-                    <button
-                      onClick={() => handleDeleteLog(log.id)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition cursor-pointer"
-                      title="Delete log"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        onClick={() => handleEditLog(log)}
+                        className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded transition cursor-pointer"
+                        title="Edit record"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteLog(log.id)}
+                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition cursor-pointer"
+                        title="Delete log"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -1396,6 +1486,19 @@ export default function App() {
               <RotateCcw className="w-4 h-4" />
             </button>
           </div>
+
+          {/* Editing Mode Indicator Banner */}
+          {editingLogId && (
+            <div className="mt-2.5 px-2.5 py-1.5 bg-amber-50 border border-amber-200 rounded-md flex items-center justify-between text-[11px] text-amber-800">
+              <span className="font-semibold">Editing existing log record</span>
+              <button
+                onClick={handleReset}
+                className="underline hover:text-amber-950 font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
 
           {/* Masterlist Autofill Search */}
           <div className="mt-3 relative" ref={searchBoxRef}>
@@ -1907,15 +2010,45 @@ export default function App() {
             </button>
           </div>
 
-          {/* Print Button (hidden when viewing Logs page) */}
+          {/* Action Buttons (hidden when viewing Logs page) */}
           {activeTab !== 'logs' && (
-            <button
-              onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer"
-            >
-              <Printer className="w-4 h-4" />
-              {activeTab === 'all' ? `Print All Selected (${selectedCount})` : `Print ${activeTab.toUpperCase()} (A4)`}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {!editingLogId && (lastPrintedLog || recentLogs[0]) && (
+                <button
+                  onClick={() => handleEditLog(lastPrintedLog || recentLogs[0])}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition cursor-pointer"
+                  title="Edit last printed record"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit Last Print
+                </button>
+              )}
+
+              <button
+                onClick={handleReset}
+                className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 text-xs font-semibold rounded-lg transition cursor-pointer"
+                title="Clear form and start a new record"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Clear Form
+              </button>
+
+              <button
+                onClick={handlePrint}
+                className={`flex items-center gap-2 px-4 py-2 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer ${
+                  editingLogId
+                    ? 'bg-amber-600 hover:bg-amber-700'
+                    : 'bg-emerald-700 hover:bg-emerald-800'
+                }`}
+              >
+                <Printer className="w-4 h-4" />
+                {editingLogId
+                  ? 'Update & Print'
+                  : activeTab === 'all'
+                  ? `Save & Print (${selectedCount})`
+                  : `Save & Print ${activeTab.toUpperCase()}`}
+              </button>
+            </div>
           )}
         </header>
 
