@@ -174,6 +174,9 @@ export default function App() {
   const [editingLogId, setEditingLogId] = useState(null);
   const [lastPrintedLog, setLastPrintedLog] = useState(null);
 
+  // Custom Delete Confirmation Modal State
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   const fetchLogs = async () => {
     if (!supabase) return;
     const { data, error } = await supabase
@@ -226,26 +229,31 @@ export default function App() {
     );
   });
 
-   // Delete single log (with confirmation)
-  const handleDeleteLog = async (id, businessName = '') => {
-    const label = businessName ? `"${businessName}"` : 'this log record';
-    const confirmed = window.confirm(
-      `Sigurado ka bang gusto mong i-delete ang ${label}?\n\nHindi na ito maibabalik.`
-    );
-    if (!confirmed) return;
+  // Open custom delete confirmation modal
+  const requestDeleteLog = (log) => {
+    setDeleteTarget(log);
+  };
 
-    if (!supabase) return;
-    const { error } = await supabase.from('permit_logs').delete().eq('id', id);
+  // Actually delete from Supabase after confirmation in modal
+  const confirmDeleteLog = async () => {
+    if (!deleteTarget || !supabase) return;
+
+    const { error } = await supabase
+      .from('permit_logs')
+      .delete()
+      .eq('id', deleteTarget.id);
+
     if (error) {
       alert('Failed to delete log: ' + error.message);
+      setDeleteTarget(null);
       return;
     }
 
-    setRecentLogs((prev) => prev.filter((item) => item.id !== id));
-    if (editingLogId === id) setEditingLogId(null);
-    if (lastPrintedLog?.id === id) setLastPrintedLog(null);
+    setRecentLogs((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+    if (editingLogId === deleteTarget.id) setEditingLogId(null);
+    if (lastPrintedLog?.id === deleteTarget.id) setLastPrintedLog(null);
+    setDeleteTarget(null);
   };
-
 
   // Export to Excel (.xlsx) with separate sheets per department
   const handleExportExcel = () => {
@@ -546,7 +554,7 @@ export default function App() {
     }
   };
 
-   const handlePrint = async () => {
+  const handlePrint = async () => {
     if (supabase && (common.businessName || common.ownerName)) {
       const printedDepts =
         activeTab === 'all'
@@ -616,8 +624,6 @@ export default function App() {
 
     window.print();
   };
-
-          
 
   const selectedCount = Object.values(selectedPermits).filter(Boolean).length;
 
@@ -1411,8 +1417,8 @@ export default function App() {
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
-                                            <button
-                        onClick={() => handleDeleteLog(log.id, log.business_name)}
+                      <button
+                        onClick={() => requestDeleteLog(log)}
                         className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition cursor-pointer"
                         title="Delete log"
                       >
@@ -2098,6 +2104,52 @@ export default function App() {
           )}
         </div>
       </main>
+
+      {/* Custom Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div
+            className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-sm p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-red-50 border border-red-100 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-red-600" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Delete Print Log
+                </h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Are you sure you want to delete{' '}
+                  <span className="font-semibold text-slate-900">
+                    "{deleteTarget.business_name || deleteTarget.owner_name || 'this record'}"
+                  </span>
+                  ? This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 mt-5">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDeleteLog}
+                className="px-3.5 py-1.5 text-xs font-bold text-white bg-red-600 rounded-lg hover:bg-red-700 shadow-xs transition cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
