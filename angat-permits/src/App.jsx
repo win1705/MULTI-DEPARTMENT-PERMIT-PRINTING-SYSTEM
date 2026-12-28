@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Printer,
   RotateCcw,
@@ -12,7 +12,10 @@ import {
   Leaf,
   FileText,
   Layers,
+  Search,
+  X,
 } from 'lucide-react';
+import { supabase } from './supabaseClient';
 
 // Initial realistic sample data matching the user's reference forms
 const INITIAL_COMMON = {
@@ -149,6 +152,89 @@ export default function App() {
     menro: false,
   });
 
+  // Masterlist Autofill States
+  const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const searchBoxRef = useRef(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Debounced search against Supabase `businesses` table
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q || q.length < 2 || !supabase) {
+      setSuggestions([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+        const { data, error } = await supabase
+        .from('businesses')
+        .select('*')
+        .or(`business_name.ilike.%${q}%,owner_name.ilike.%${q}%`)
+        .limit(8);
+
+
+      if (!error && data) {
+        setSuggestions(data);
+        setShowDropdown(true);
+      }
+      setIsSearching(false);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Autofill handler — adjust column names if needed
+  const handleSelectBusiness = (biz) => {
+    const bizName = biz.business_name || '';
+    const owner = biz.owner_name || '';
+    const addr =
+      biz.business_address ||
+      biz.address ||
+      (biz.barangay ? `${biz.barangay}, Angat, Bulacan` : '');
+    const lineOfBiz =
+      biz.line_of_business ||
+      biz.business_type ||
+      biz.nature_of_business ||
+      '';
+    const contact = biz.contact_no || biz.mobile_no || '';
+
+    setCommon((prev) => ({
+      ...prev,
+      businessName: bizName,
+      ownerName: owner,
+      address: addr,
+      typeOfBusiness: lineOfBiz,
+      contactNo: contact,
+    }));
+
+    setMpdo((prev) => ({
+      ...prev,
+      projectLocation: addr,
+    }));
+
+    setOme((prev) => ({
+      ...prev,
+      characterOfOccupancy: lineOfBiz || prev.characterOfOccupancy,
+    }));
+
+    setSearchQuery(bizName);
+    setShowDropdown(false);
+  };
+
   const toggleSection = (key) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -159,6 +245,9 @@ export default function App() {
 
   const handleReset = () => {
     setCommon(EMPTY_COMMON);
+    setSearchQuery('');
+    setSuggestions([]);
+    setShowDropdown(false);
     setMpdo({
       ...INITIAL_MPDO,
       lcDecisionNo: '',
@@ -956,6 +1045,62 @@ export default function App() {
                 <RotateCcw className="w-4 h-4" />
               </button>
             </div>
+          </div>
+
+          {/* Masterlist Autofill Search */}
+          <div className="mt-3 relative" ref={searchBoxRef}>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
+                placeholder="Search masterlist (Business, Owner, Plate)..."
+                className="w-full bg-white border border-slate-300 rounded-md pl-8 pr-7 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSuggestions([]);
+                    setShowDropdown(false);
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {showDropdown && (
+              <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-md shadow-lg z-30 max-h-56 overflow-y-auto">
+                {isSearching ? (
+                  <div className="px-3 py-2 text-[11px] text-slate-500">Searching...</div>
+                ) : suggestions.length > 0 ? (
+                  suggestions.map((biz, idx) => (
+                    <button
+                      key={biz.id || idx}
+                      onClick={() => handleSelectBusiness(biz)}
+                      className="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 transition"
+                    >
+                      <div className="text-xs font-semibold text-slate-900 truncate">
+                        {biz.business_name}
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 truncate">
+                        {biz.owner_name}
+                        {biz.plate_no ? ` • ${biz.plate_no}` : ''}
+                        {biz.barangay ? ` • ${biz.barangay}` : ''}
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <div className="px-3 py-2 text-[11px] text-slate-500">
+                    No matching business found.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
