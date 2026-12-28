@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
-// Initial realistic sample data matching the user's reference forms
+// Initial empty/default form states
 const INITIAL_COMMON = {
   businessName: 'Delrio Home Made',
   ownerName: 'Maureen Del Rosario',
@@ -79,7 +79,7 @@ const INITIAL_MENRO = {
   hazWasteValidUntil: '',
   licenseToOperate: '',
   licenseToOperateValidUntil: '',
-  check1: 'complied', // 'complied' | 'no' | ''
+  check1: 'complied',
   check2: 'complied',
   check3: 'complied',
   check4: 'complied',
@@ -120,7 +120,6 @@ const SealPlaceholder = ({ label }) => {
   };
 
   const src = logoMap[label];
-
   if (!src) return null;
 
   return (
@@ -139,7 +138,8 @@ export default function App() {
   const [ome, setOme] = useState(INITIAL_OME);
   const [menro, setMenro] = useState(INITIAL_MENRO);
 
-  const [activeTab, setActiveTab] = useState('mpdo'); // 'mpdo' | 'mho' | 'ome' | 'menro' | 'all'
+  // 'mpdo' | 'mho' | 'ome' | 'menro' | 'all' | 'logs'
+  const [activeTab, setActiveTab] = useState('mpdo');
   const [selectedPermits, setSelectedPermits] = useState({
     mpdo: true,
     mho: true,
@@ -165,7 +165,7 @@ export default function App() {
   // Recent Logs States
   const [recentLogs, setRecentLogs] = useState([]);
   const [logFilter, setLogFilter] = useState('all'); // 'all' | 'today' | 'week' | 'month'
-  const [showLogs, setShowLogs] = useState(true);
+  const [logSearch, setLogSearch] = useState('');
 
   const fetchLogs = async () => {
     if (!supabase) return;
@@ -173,7 +173,7 @@ export default function App() {
       .from('permit_logs')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(100);
+      .limit(200);
 
     if (!error && data) {
       setRecentLogs(data);
@@ -184,26 +184,34 @@ export default function App() {
     fetchLogs();
   }, []);
 
-  // Filter logs by date
+  // Filter logs by date & search text
   const filteredLogs = recentLogs.filter((log) => {
-    if (logFilter === 'all') return true;
     const logDate = new Date(log.created_at);
     const now = new Date();
+    let dateMatch = true;
+
     if (logFilter === 'today') {
-      return logDate.toDateString() === now.toDateString();
-    }
-    if (logFilter === 'week') {
+      dateMatch = logDate.toDateString() === now.toDateString();
+    } else if (logFilter === 'week') {
       const weekAgo = new Date();
       weekAgo.setDate(now.getDate() - 7);
-      return logDate >= weekAgo;
-    }
-    if (logFilter === 'month') {
-      return (
+      dateMatch = logDate >= weekAgo;
+    } else if (logFilter === 'month') {
+      dateMatch =
         logDate.getMonth() === now.getMonth() &&
-        logDate.getFullYear() === now.getFullYear()
-      );
+        logDate.getFullYear() === now.getFullYear();
     }
-    return true;
+
+    if (!dateMatch) return false;
+
+    const q = logSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (log.business_name || '').toLowerCase().includes(q) ||
+      (log.owner_name || '').toLowerCase().includes(q) ||
+      (log.or_no || '').toLowerCase().includes(q) ||
+      (log.departments || '').toLowerCase().includes(q)
+    );
   });
 
   // Delete single log
@@ -256,7 +264,6 @@ export default function App() {
         .join(',')
     );
 
-    // BOM (\uFEFF) para maayos na mabasa ng Microsoft Excel
     const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -307,7 +314,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Autofill handler — adjust column names if needed
+  // Autofill handler
   const handleSelectBusiness = (biz) => {
     const bizName = biz.business_name || '';
     const owner = biz.owner_name || '';
@@ -387,16 +394,7 @@ export default function App() {
     });
   };
 
-  const handleLoadSample = () => {
-    setCommon(INITIAL_COMMON);
-    setMpdo(INITIAL_MPDO);
-    setMho(INITIAL_MHO);
-    setOme(INITIAL_OME);
-    setMenro(INITIAL_MENRO);
-  };
-
   const handlePrint = async () => {
-    // I-log sa Supabase bago mag-print
     if (supabase && (common.businessName || common.ownerName)) {
       const printedDepts =
         activeTab === 'all'
@@ -406,7 +404,7 @@ export default function App() {
               .join(', ')
           : activeTab.toUpperCase();
 
-      if (printedDepts) {
+      if (printedDepts && activeTab !== 'logs') {
         await supabase.from('permit_logs').insert([
           {
             business_name: common.businessName,
@@ -431,10 +429,10 @@ export default function App() {
   const selectedCount = Object.values(selectedPermits).filter(Boolean).length;
 
   const departments = [
-    { id: 'mpdo', label: 'MPDO', full: 'Locational Clearance', icon: Building2, color: 'text-sky-400' },
-    { id: 'mho', label: 'MHO', full: 'Sanitary Permit', icon: HeartPulse, color: 'text-emerald-400' },
-    { id: 'ome', label: 'OME', full: 'Annual Inspection', icon: HardHat, color: 'text-indigo-400' },
-    { id: 'menro', label: 'MENRO', full: 'Environmental Clearance', icon: Leaf, color: 'text-lime-400' },
+    { id: 'mpdo', label: 'MPDO', full: 'Locational Clearance', icon: Building2 },
+    { id: 'mho', label: 'MHO', full: 'Sanitary Permit', icon: HeartPulse },
+    { id: 'ome', label: 'OME', full: 'Annual Inspection', icon: HardHat },
+    { id: 'menro', label: 'MENRO', full: 'Environmental Clearance', icon: Leaf },
   ];
 
   // --- TEMPLATE 1: MPDO ---
@@ -444,7 +442,6 @@ export default function App() {
       style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
     >
       <div>
-        {/* Header */}
         <div className="bg-gradient-to-r from-[#5B9BD5] to-[#4A86C8] px-4 py-3 flex items-center justify-between rounded-sm">
           <div className="text-white">
             <h1 className="text-[15px] font-bold tracking-tight leading-tight">
@@ -457,12 +454,10 @@ export default function App() {
           <SealPlaceholder label="MPDO" />
         </div>
 
-        {/* Olive-Lime Banner */}
         <div className="bg-[#C5D99F] text-[#2F4F1E] text-center font-bold tracking-wider uppercase py-1.5 mt-3 text-[13px] rounded-sm border border-[#B6D084]">
           DECISION ON LOCATIONAL CLEARANCE
         </div>
 
-        {/* LC Decision No. Box */}
         <div className="mt-3 flex flex-col items-center">
           <div className="border border-black px-6 py-1 text-center font-bold text-[12px] min-w-[270px] tabular-nums">
             LC Decision No. {mpdo.lcDecisionNo || '______'} - Series of {mpdo.seriesOf || '______'}
@@ -472,7 +467,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Main Table */}
         <table className="w-full border-collapse border border-black mt-3 text-[10.5px]">
           <tbody>
             <tr>
@@ -552,7 +546,6 @@ export default function App() {
           </tbody>
         </table>
 
-        {/* Conditions */}
         <div className="mt-4 text-[10px] space-y-3">
           <div>
             <div className="font-bold uppercase text-[10px] mb-1">CONDITIONS:</div>
@@ -575,7 +568,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* Footer & Signatories */}
       <div className="mt-6">
         <div className="flex justify-between items-end">
           <div className="text-[10px] space-y-1 bg-[#EBF1DE] p-2.5 border border-gray-400 min-w-[205px] tabular-nums">
@@ -620,7 +612,6 @@ export default function App() {
     >
       <div className="border-[6px] border-[#7BB661] h-full w-full p-8 flex flex-col justify-between">
         <div>
-          {/* Header */}
           <div className="flex items-center justify-center gap-5">
             <SealPlaceholder label="Angat Seal" />
             <div className="text-center" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
@@ -634,12 +625,10 @@ export default function App() {
             <div className="w-16 shrink-0" />
           </div>
 
-          {/* Green Banner */}
           <div className="bg-[#7BB661] text-white text-center font-bold text-[19px] tracking-wide uppercase py-2.5 px-6 mx-auto mt-8 max-w-[92%]">
             SANITARY PERMIT TO OPERATE
           </div>
 
-          {/* Fields */}
           <div className="mt-10 space-y-6 text-[13px]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
             <div className="flex items-end gap-3">
               <span className="shrink-0 text-gray-900">Issued to</span>
@@ -692,14 +681,12 @@ export default function App() {
             </div>
           </div>
 
-          {/* Notice */}
           <p className="mt-10 text-center text-[12px] text-gray-900 leading-relaxed px-4" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
             This permit is not transferable and will be revoked for violation of the Sanitary Rules,
             Laws or Regulations of <strong>P.D. 522 &amp; P.D. 856</strong> and Pertinent Local Ordinances.
           </p>
         </div>
 
-        {/* Signatories */}
         <div className="mt-12" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
           <div className="space-y-8">
             <div className="w-72">
@@ -735,7 +722,7 @@ export default function App() {
     </div>
   );
 
-  // --- TEMPLATE 3: OME / OFFICE OF THE MUNICIPAL ENGINEER ---
+  // --- TEMPLATE 3: OME ---
   const renderOME = () => (
     <div
       className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto p-[13mm] print-page"
@@ -743,7 +730,6 @@ export default function App() {
     >
       <div className="border-[4px] double border-[#2F5496] h-full w-full p-7 flex flex-col justify-between text-[11px] leading-relaxed" style={{ borderStyle: 'double', borderWidth: '6px' }}>
         <div>
-          {/* Header */}
           <div className="flex items-center justify-between gap-3">
             <SealPlaceholder label="Angat Seal" />
             <div className="text-center">
@@ -760,17 +746,14 @@ export default function App() {
             <SealPlaceholder label="Engineering" />
           </div>
 
-          {/* Blue Divider */}
           <div className="border-t-[2px] border-[#2F5496] mt-3 mb-3" />
 
-          {/* Title */}
           <div className="text-center">
             <span className="inline-block border border-[#2F5496] bg-slate-50 px-6 py-1 font-bold text-[13.5px] tracking-wide uppercase">
               CERTIFICATE OF ANNUAL INSPECTION
             </span>
           </div>
 
-          {/* Top Metadata */}
           <div className="mt-5 flex justify-center">
             <div className="w-72 space-y-1 text-[10.5px] tabular-nums">
               <div className="flex items-end gap-2">
@@ -800,7 +783,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Date Issued right aligned */}
           <div className="flex justify-end mt-4">
             <div className="w-44 text-center tabular-nums">
               <div className="border-b border-black font-bold text-[10.5px] min-h-[16px]">
@@ -810,13 +792,11 @@ export default function App() {
             </div>
           </div>
 
-          {/* Intro */}
           <p className="mt-5 indent-8 text-justify text-[11px]">
             This Certificate of Annual Inspection is issued/granted pursuant to pertinent provision of
             Rule III of the National Building Code, <strong>PD 1096</strong>.
           </p>
 
-          {/* Details Fields */}
           <div className="mt-4 space-y-2 text-[10.5px] px-4 tabular-nums">
             <div className="flex items-end gap-2">
               <span className="w-44 shrink-0">Name of Owner/Lessee:</span>
@@ -874,7 +854,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Legal Paragraphs */}
           <div className="mt-6 space-y-3 text-justify text-[10.5px] leading-relaxed">
             <p className="indent-8">
               The Owner/Lessee shall properly maintain the building/structure to enhance architectural
@@ -899,7 +878,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Signatory & Note */}
         <div className="mt-8">
           <div className="flex justify-end pr-4">
             <div className="text-center w-64">
@@ -931,7 +909,6 @@ export default function App() {
       style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
     >
       <div>
-        {/* Header */}
         <div className="flex items-center justify-between gap-2">
           <SealPlaceholder label="Angat Seal" />
           <div className="text-center">
@@ -946,13 +923,11 @@ export default function App() {
           <SealPlaceholder label="MENRO" />
         </div>
 
-        {/* Green Rule & Banner */}
         <div className="border-t-[3px] border-[#2B5B26] mt-2.5 mb-2" />
         <div className="bg-[#2B5B26] text-white text-center font-bold text-[16px] py-1.5 tracking-wide rounded-[2px]">
           Environmental Inspection Clearance
         </div>
 
-        {/* Series Box */}
         <div className="flex justify-end mt-2.5">
           <div className="border border-black px-3 py-1.5 text-[9.5px] min-w-[185px] leading-snug tabular-nums">
             <div className="flex justify-between gap-2">
@@ -970,7 +945,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Main Business Fields */}
         <div className="mt-2 space-y-1.5 max-w-[85%] text-[10.5px] tabular-nums">
           {[
             ['Business Name:', common.businessName],
@@ -990,7 +964,6 @@ export default function App() {
           ))}
         </div>
 
-        {/* Big Establishment Compliance */}
         <div className="mt-4">
           <div className="font-bold text-[10px]">
             <span className="text-[#2B5B26] italic">MENRO COMPLIANCE:</span>{' '}
@@ -1020,7 +993,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Small Establishment Compliance */}
         <div className="mt-5">
           <div className="flex justify-between items-end mb-1.5">
             <div className="font-bold text-[10px]">
@@ -1065,13 +1037,11 @@ export default function App() {
           </div>
         </div>
 
-        {/* Attestation */}
         <p className="mt-5 text-center italic text-[10px]">
           I hereby certify that all information I have provided are true and correct, based on my knowledge.
         </p>
       </div>
 
-      {/* Signatories */}
       <div className="mt-8 grid grid-cols-2 gap-8 items-end pb-2">
         <div className="text-center">
           <div className="font-bold text-[11.5px] border-t border-black pt-1 mx-6 min-h-[20px]">
@@ -1088,6 +1058,139 @@ export default function App() {
           </div>
           <div className="text-[10px] font-bold text-[#2B5B26]">MENRO</div>
         </div>
+      </div>
+    </div>
+  );
+
+  // --- DEDICATED RECENT LOGS PAGE ---
+  const renderLogsPage = () => (
+    <div className="w-full max-w-6xl mx-auto bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="p-5 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <History className="w-5 h-5 text-emerald-700" />
+            Recent Print Logs
+          </h2>
+          <p className="text-xs text-slate-600 mt-0.5">
+            Showing {filteredLogs.length} of {recentLogs.length} recorded prints
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={handleExportCSV}
+            disabled={filteredLogs.length === 0}
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            Export CSV / Excel ({filteredLogs.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Filters & Search Bar */}
+      <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex gap-1.5">
+          {[
+            ['all', 'All Records'],
+            ['today', 'Today'],
+            ['week', 'Last 7 Days'],
+            ['month', 'This Month'],
+          ].map(([val, lbl]) => (
+            <button
+              key={val}
+              onClick={() => setLogFilter(val)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition cursor-pointer ${
+                logFilter === val
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={logSearch}
+            onChange={(e) => setLogSearch(e.target.value)}
+            placeholder="Filter logs (Business, Owner, OR, Dept)..."
+            className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-8 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+          />
+          {logSearch && (
+            <button
+              onClick={() => setLogSearch('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto">
+        <table className="w-full text-left border-collapse text-xs">
+          <thead className="bg-slate-100 text-slate-700 font-semibold sticky top-0 border-b border-slate-200 z-10">
+            <tr>
+              <th className="py-3 px-4">Date &amp; Time</th>
+              <th className="py-3 px-4">Business Name</th>
+              <th className="py-3 px-4">Owner</th>
+              <th className="py-3 px-4">Departments</th>
+              <th className="py-3 px-4">O.R. No.</th>
+              <th className="py-3 px-4 text-right">Amount</th>
+              <th className="py-3 px-4 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {filteredLogs.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-12 text-center text-slate-400">
+                  No matching print logs found.
+                </td>
+              </tr>
+            ) : (
+              filteredLogs.map((log) => (
+                <tr key={log.id} className="hover:bg-slate-50 transition">
+                  <td className="py-3 px-4 text-slate-600 whitespace-nowrap tabular-nums">
+                    {new Date(log.created_at).toLocaleString('en-PH', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </td>
+                  <td className="py-3 px-4 font-semibold text-slate-900">
+                    {log.business_name || '—'}
+                  </td>
+                  <td className="py-3 px-4 text-slate-700">{log.owner_name || '—'}</td>
+                  <td className="py-3 px-4">
+                    <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-[11px] font-semibold">
+                      {log.departments}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-slate-700 tabular-nums">{log.or_no || '—'}</td>
+                  <td className="py-3 px-4 text-right text-slate-800 font-medium tabular-nums">
+                    {log.amount ? `₱${log.amount}` : '—'}
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <button
+                      onClick={() => handleDeleteLog(log.id)}
+                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition cursor-pointer"
+                      title="Delete log"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -1168,22 +1271,13 @@ export default function App() {
                 Multi-Department A4 Printing Hub
               </p>
             </div>
-            <div className="flex gap-1.5">
-              <button
-                onClick={handleLoadSample}
-                className="px-2.5 py-1.5 text-[11px] font-medium bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-md transition"
-                title="Load sample data"
-              >
-                Sample
-              </button>
-              <button
-                onClick={handleReset}
-                className="p-1.5 bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-500 rounded-md transition"
-                title="Reset / Clear Form"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              onClick={handleReset}
+              className="p-1.5 bg-white border border-slate-300 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-500 rounded-md transition cursor-pointer"
+              title="Reset / Clear Form"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Masterlist Autofill Search */}
@@ -1628,113 +1722,14 @@ export default function App() {
               </div>
             )}
           </div>
-
-          {/* Recent Logs Section */}
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
-            <button
-              onClick={() => setShowLogs((prev) => !prev)}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
-            >
-              <span className="flex items-center gap-2">
-                <History className="w-3.5 h-3.5 text-emerald-700" />
-                Recent Logs ({filteredLogs.length})
-              </span>
-              {showLogs ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </button>
-
-            {showLogs && (
-              <div className="p-3 pt-2 border-t border-slate-200 space-y-2.5">
-                {/* Filter & Export Bar */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex gap-1">
-                    {[
-                      ['all', 'All'],
-                      ['today', 'Today'],
-                      ['week', '7D'],
-                      ['month', 'Month'],
-                    ].map(([val, lbl]) => (
-                      <button
-                        key={val}
-                        onClick={() => setLogFilter(val)}
-                        className={`px-2 py-0.5 text-[10px] font-semibold rounded border transition ${
-                          logFilter === val
-                            ? 'bg-emerald-700 text-white border-emerald-700'
-                            : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    onClick={handleExportCSV}
-                    disabled={filteredLogs.length === 0}
-                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded hover:bg-emerald-100 disabled:opacity-40 transition cursor-pointer"
-                    title="Export filtered logs to CSV/Excel"
-                  >
-                    <Download className="w-3 h-3" />
-                    Export
-                  </button>
-                </div>
-
-                {/* Scrollable Logs List */}
-                <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
-                  {filteredLogs.length === 0 ? (
-                    <div className="text-[11px] text-slate-400 text-center py-4">
-                      No print logs yet.
-                    </div>
-                  ) : (
-                    filteredLogs.map((log) => (
-                      <div
-                        key={log.id}
-                        className="p-2 bg-slate-50 border border-slate-200 rounded text-[11px] flex items-start justify-between gap-2"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="font-semibold text-slate-900 truncate">
-                            {log.business_name || log.owner_name || 'Unnamed'}
-                          </div>
-                          <div className="text-[10px] text-slate-600 truncate">
-                            {log.owner_name}
-                            {log.or_no ? ` • OR: ${log.or_no}` : ''}
-                          </div>
-                          <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                            <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9.5px] font-semibold rounded">
-                              {log.departments}
-                            </span>
-                            <span className="text-[9.5px] text-slate-400 tabular-nums">
-                              {new Date(log.created_at).toLocaleDateString('en-PH', {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() => handleDeleteLog(log.id)}
-                          className="text-slate-400 hover:text-red-600 p-0.5 shrink-0"
-                          title="Delete log"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </aside>
 
-      {/* MAIN AREA: Preview Toolbar + A4 Print Area */}
+      {/* MAIN AREA: Preview Toolbar + A4 Print Area / Recent Logs Page */}
       <main className="flex-1 flex flex-col min-w-0">
         {/* Top Toolbar */}
         <header className="no-print bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 shadow-xs">
-          {/* Department Tabs */}
+          {/* Department Tabs + All Selected + Recent Logs Page Tab */}
           <div className="flex flex-wrap items-center gap-1.5">
             {departments.map((dept) => {
               const Icon = dept.icon;
@@ -1743,7 +1738,7 @@ export default function App() {
                 <div key={dept.id} className="flex items-center">
                   <button
                     onClick={() => setActiveTab(dept.id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-l-md text-xs font-semibold transition border ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-l-md text-xs font-semibold transition border cursor-pointer ${
                       isActive
                         ? 'bg-slate-900 text-white border-slate-900'
                         : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -1754,7 +1749,7 @@ export default function App() {
                   </button>
                   <button
                     onClick={() => toggleSelectedPermit(dept.id)}
-                    className="px-1.5 py-1.5 bg-white border border-l-0 border-slate-300 rounded-r-md hover:bg-slate-100 text-slate-500"
+                    className="px-1.5 py-1.5 bg-white border border-l-0 border-slate-300 rounded-r-md hover:bg-slate-100 text-slate-500 cursor-pointer"
                     title={`Include ${dept.label} in Print All Selected`}
                   >
                     {selectedPermits[dept.id] ? (
@@ -1769,7 +1764,7 @@ export default function App() {
 
             <button
               onClick={() => setActiveTab('all')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition border ml-1 ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition border ml-1 cursor-pointer ${
                 activeTab === 'all'
                   ? 'bg-emerald-700 text-white border-emerald-700'
                   : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -1778,21 +1773,40 @@ export default function App() {
               <Layers className="w-3.5 h-3.5" />
               All Selected ({selectedCount})
             </button>
+
+            <button
+              onClick={() => {
+                setActiveTab('logs');
+                fetchLogs();
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition border ml-1 cursor-pointer ${
+                activeTab === 'logs'
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              <History className="w-3.5 h-3.5" />
+              Recent Logs ({recentLogs.length})
+            </button>
           </div>
 
-          {/* Print Button */}
-          <button
-            onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            {activeTab === 'all' ? `Print All Selected (${selectedCount})` : `Print ${activeTab.toUpperCase()} (A4)`}
-          </button>
+          {/* Print Button (hidden when viewing Logs page) */}
+          {activeTab !== 'logs' && (
+            <button
+              onClick={handlePrint}
+              className="flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              {activeTab === 'all' ? `Print All Selected (${selectedCount})` : `Print ${activeTab.toUpperCase()} (A4)`}
+            </button>
+          )}
         </header>
 
-        {/* A4 Preview Canvas */}
+        {/* Main Content Canvas */}
         <div className="print-container flex-1 overflow-auto bg-slate-200/70 p-4 sm:p-8 flex flex-col items-center gap-8">
-          {activeTab === 'all' ? (
+          {activeTab === 'logs' ? (
+            renderLogsPage()
+          ) : activeTab === 'all' ? (
             departments.filter((d) => selectedPermits[d.id]).length > 0 ? (
               departments
                 .filter((d) => selectedPermits[d.id])
