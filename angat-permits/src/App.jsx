@@ -14,6 +14,9 @@ import {
   Layers,
   Search,
   X,
+  Download,
+  History,
+  Trash2,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -159,6 +162,114 @@ export default function App() {
   const [showDropdown, setShowDropdown] = useState(false);
   const searchBoxRef = useRef(null);
 
+  // Recent Logs States
+  const [recentLogs, setRecentLogs] = useState([]);
+  const [logFilter, setLogFilter] = useState('all'); // 'all' | 'today' | 'week' | 'month'
+  const [showLogs, setShowLogs] = useState(true);
+
+  const fetchLogs = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('permit_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (!error && data) {
+      setRecentLogs(data);
+    }
+  };
+
+  useEffect(() => {
+    fetchLogs();
+  }, []);
+
+  // Filter logs by date
+  const filteredLogs = recentLogs.filter((log) => {
+    if (logFilter === 'all') return true;
+    const logDate = new Date(log.created_at);
+    const now = new Date();
+    if (logFilter === 'today') {
+      return logDate.toDateString() === now.toDateString();
+    }
+    if (logFilter === 'week') {
+      const weekAgo = new Date();
+      weekAgo.setDate(now.getDate() - 7);
+      return logDate >= weekAgo;
+    }
+    if (logFilter === 'month') {
+      return (
+        logDate.getMonth() === now.getMonth() &&
+        logDate.getFullYear() === now.getFullYear()
+      );
+    }
+    return true;
+  });
+
+  // Delete single log
+  const handleDeleteLog = async (id) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('permit_logs').delete().eq('id', id);
+    if (!error) {
+      setRecentLogs((prev) => prev.filter((item) => item.id !== id));
+    }
+  };
+
+  // Export to CSV / Excel
+  const handleExportCSV = () => {
+    if (filteredLogs.length === 0) return;
+
+    const headers = [
+      'Date Logged',
+      'Business Name',
+      'Owner Name',
+      'Address',
+      'Type of Business',
+      'Contact No.',
+      'Departments Printed',
+      'O.R. No.',
+      'Amount',
+      'Date Paid',
+      'Date Issued',
+    ];
+
+    const escapeCsv = (val) => {
+      const str = String(val ?? '').replace(/"/g, '""');
+      return `"${str}"`;
+    };
+
+    const rows = filteredLogs.map((log) =>
+      [
+        new Date(log.created_at).toLocaleString('en-PH'),
+        log.business_name,
+        log.owner_name,
+        log.address,
+        log.type_of_business,
+        log.contact_no,
+        log.departments,
+        log.or_no,
+        log.amount,
+        log.date_paid,
+        log.date_issued,
+      ]
+        .map(escapeCsv)
+        .join(',')
+    );
+
+    // BOM (\uFEFF) para maayos na mabasa ng Microsoft Excel
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const todayStr = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.setAttribute('download', `angat-permit-logs-${logFilter}-${todayStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -180,12 +291,11 @@ export default function App() {
 
     const timer = setTimeout(async () => {
       setIsSearching(true);
-        const { data, error } = await supabase
+      const { data, error } = await supabase
         .from('businesses')
         .select('*')
         .or(`business_name.ilike.%${q}%,owner_name.ilike.%${q}%`)
         .limit(8);
-
 
       if (!error && data) {
         setSuggestions(data);
@@ -285,7 +395,36 @@ export default function App() {
     setMenro(INITIAL_MENRO);
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
+    // I-log sa Supabase bago mag-print
+    if (supabase && (common.businessName || common.ownerName)) {
+      const printedDepts =
+        activeTab === 'all'
+          ? departments
+              .filter((d) => selectedPermits[d.id])
+              .map((d) => d.label)
+              .join(', ')
+          : activeTab.toUpperCase();
+
+      if (printedDepts) {
+        await supabase.from('permit_logs').insert([
+          {
+            business_name: common.businessName,
+            owner_name: common.ownerName,
+            address: common.address,
+            type_of_business: common.typeOfBusiness,
+            contact_no: common.contactNo,
+            departments: printedDepts,
+            or_no: common.orNo,
+            amount: common.amount,
+            date_paid: common.datePaid,
+            date_issued: common.dateIssued,
+          },
+        ]);
+        fetchLogs();
+      }
+    }
+
     window.print();
   };
 
@@ -1056,7 +1195,7 @@ export default function App() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
-                placeholder="Search masterlist (Business, Owner, Plate)..."
+                placeholder="Search masterlist (Business, Owner)..."
                 className="w-full bg-white border border-slate-300 rounded-md pl-8 pr-7 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
               />
               {searchQuery && (
@@ -1089,7 +1228,6 @@ export default function App() {
                       </div>
                       <div className="text-[10.5px] text-slate-500 truncate">
                         {biz.owner_name}
-                        {biz.plate_no ? ` • ${biz.plate_no}` : ''}
                         {biz.barangay ? ` • ${biz.barangay}` : ''}
                       </div>
                     </button>
@@ -1486,6 +1624,105 @@ export default function App() {
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Recent Logs Section */}
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+            <button
+              onClick={() => setShowLogs((prev) => !prev)}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
+            >
+              <span className="flex items-center gap-2">
+                <History className="w-3.5 h-3.5 text-emerald-700" />
+                Recent Logs ({filteredLogs.length})
+              </span>
+              {showLogs ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+
+            {showLogs && (
+              <div className="p-3 pt-2 border-t border-slate-200 space-y-2.5">
+                {/* Filter & Export Bar */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex gap-1">
+                    {[
+                      ['all', 'All'],
+                      ['today', 'Today'],
+                      ['week', '7D'],
+                      ['month', 'Month'],
+                    ].map(([val, lbl]) => (
+                      <button
+                        key={val}
+                        onClick={() => setLogFilter(val)}
+                        className={`px-2 py-0.5 text-[10px] font-semibold rounded border transition ${
+                          logFilter === val
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={handleExportCSV}
+                    disabled={filteredLogs.length === 0}
+                    className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded hover:bg-emerald-100 disabled:opacity-40 transition cursor-pointer"
+                    title="Export filtered logs to CSV/Excel"
+                  >
+                    <Download className="w-3 h-3" />
+                    Export
+                  </button>
+                </div>
+
+                {/* Scrollable Logs List */}
+                <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+                  {filteredLogs.length === 0 ? (
+                    <div className="text-[11px] text-slate-400 text-center py-4">
+                      No print logs yet.
+                    </div>
+                  ) : (
+                    filteredLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="p-2 bg-slate-50 border border-slate-200 rounded text-[11px] flex items-start justify-between gap-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="font-semibold text-slate-900 truncate">
+                            {log.business_name || log.owner_name || 'Unnamed'}
+                          </div>
+                          <div className="text-[10px] text-slate-600 truncate">
+                            {log.owner_name}
+                            {log.or_no ? ` • OR: ${log.or_no}` : ''}
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                            <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9.5px] font-semibold rounded">
+                              {log.departments}
+                            </span>
+                            <span className="text-[9.5px] text-slate-400 tabular-nums">
+                              {new Date(log.created_at).toLocaleDateString('en-PH', {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={() => handleDeleteLog(log.id)}
+                          className="text-slate-400 hover:text-red-600 p-0.5 shrink-0"
+                          title="Delete log"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}
