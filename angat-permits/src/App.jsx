@@ -536,7 +536,7 @@ export default function App() {
     }
   };
 
-  const handlePrint = async () => {
+   const handlePrint = async () => {
     if (supabase && (common.businessName || common.ownerName)) {
       const printedDepts =
         activeTab === 'all'
@@ -561,7 +561,7 @@ export default function App() {
         };
 
         if (editingLogId) {
-          // UPDATE existing record (no duplicate!)
+          // UPDATE existing record
           const { data, error } = await supabase
             .from('permit_logs')
             .update(payload)
@@ -569,9 +569,18 @@ export default function App() {
             .select()
             .single();
 
-          if (!error && data) {
+          if (error) {
+            console.error('Update error:', error);
+            alert('Failed to update log: ' + error.message);
+            return;
+          }
+
+          if (data) {
+            setRecentLogs((prev) =>
+              prev.map((item) => (item.id === editingLogId ? data : item))
+            );
             setLastPrintedLog(data);
-            setEditingLogId(null); // Balik sa Save & Print mode
+            setEditingLogId(null);
           }
         } else {
           // SAVE new record
@@ -581,16 +590,24 @@ export default function App() {
             .select()
             .single();
 
-          if (!error && data) {
+          if (error) {
+            console.error('Insert error:', error);
+            alert('Failed to save log: ' + error.message);
+            return;
+          }
+
+          if (data) {
+            setRecentLogs((prev) => [data, ...prev]);
             setLastPrintedLog(data);
           }
         }
-        fetchLogs();
       }
     }
 
     window.print();
   };
+
+          
 
   const selectedCount = Object.values(selectedPermits).filter(Boolean).length;
 
