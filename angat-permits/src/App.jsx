@@ -1908,7 +1908,7 @@ export default function App() {
               onClick={() => toggleSection('ome')}
               className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-indigo-800 hover:bg-slate-50 transition"
             >
-              <span className="flex items-center gap-2"><HardHat className="w-3.5 h-3.5" /> OME — Annual Inspection</span>
+              <span className="flex items-center gap-2"><ChartNoAxesCombined className="w-3.5 h-3.5" /> OME — Annual Inspection</span>
               {openSections.ome ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             </button>
             {openSections.ome && (
