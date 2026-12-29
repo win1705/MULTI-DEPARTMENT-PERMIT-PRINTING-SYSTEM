@@ -8,8 +8,8 @@ import {
   ChevronRight,
   Building2,
   HeartPulse,
-  HardHat,
   Leaf,
+  ChartNoAxesCombined,
   FileText,
   Layers,
   Search,
@@ -69,6 +69,7 @@ const INITIAL_OME = {
 };
 
 const INITIAL_MENRO = {
+  isBigEstablishment: false,
   seriesNo: '0001-2027',
   eccCnc: '',
   wastewaterPermit: '',
@@ -128,7 +129,7 @@ const SealPlaceholder = ({ label }) => {
     <img
       src={src}
       alt={label}
-      className="w-16 h-16 object-contain shrink-0"
+      className="w-25 h-25 object-contain shrink-0"
     />
   );
 };
@@ -682,9 +683,9 @@ export default function App() {
   const selectedCount = Object.values(selectedPermits).filter(Boolean).length;
 
   const departments = [
-    { id: 'mpdo', label: 'MPDO', full: 'Locational Clearance', icon: Building2 },
+    { id: 'mpdo', label: 'MPDO', full: 'Locational Clearance', icon: ChartNoAxesCombined },
     { id: 'mho', label: 'MHO', full: 'Sanitary Permit', icon: HeartPulse },
-    { id: 'ome', label: 'OME', full: 'Annual Inspection', icon: HardHat },
+    { id: 'ome', label: 'OME', full: 'Annual Inspection', icon: Building2 },
     { id: 'menro', label: 'MENRO', full: 'Environmental Clearance', icon: Leaf },
   ];
 
@@ -2016,6 +2017,61 @@ export default function App() {
                     className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
                   />
                 </div>
+                                {/* Big Establishment Toggle */}
+                <label className="flex items-start gap-2 pt-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={menro.isBigEstablishment}
+                    onChange={(e) =>
+                      setMenro({ ...menro, isBigEstablishment: e.target.checked })
+                    }
+                    className="mt-0.5 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                  />
+                  <span className="text-[11px] font-semibold text-slate-700 leading-tight">
+                    Big Establishment{' '}
+                    <span className="font-normal text-slate-500">
+                      (Piggery / Poultry / Factory / Crushing Plant / Hospital / Clinic)
+                    </span>
+                  </span>
+                </label>
+
+                {menro.isBigEstablishment && (
+                  <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-md space-y-2.5">
+                    {[
+                      ['Wastewater Discharge Permit', 'wastewaterPermit', 'wastewaterValidUntil'],
+                      ['Pollution Control Officer', 'pco', 'pcoValidUntil'],
+                      ['Permit to Operate', 'permitToOperate', 'permitToOperateValidUntil'],
+                      ['HazWasteGenID', 'hazWasteGenId', 'hazWasteValidUntil'],
+                      ['License to Operate', 'licenseToOperate', 'licenseToOperateValidUntil'],
+                    ].map(([title, key, validKey]) => (
+                      <div key={key} className="space-y-1">
+                        <label className="block text-[10.5px] font-semibold text-slate-700">
+                          {title}
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            placeholder="Permit / ID / Name"
+                            value={menro[key]}
+                            onChange={(e) =>
+                              setMenro({ ...menro, [key]: e.target.value })
+                            }
+                            className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] text-slate-900"
+                          />
+                          <input
+                            type="date"
+                            title="Valid Until"
+                            value={menro[validKey]}
+                            onChange={(e) =>
+                              setMenro({ ...menro, [validKey]: e.target.value })
+                            }
+                            className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] text-slate-900 tabular-nums"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="pt-1">
                   <div className="text-[11px] text-slate-600 font-semibold mb-1.5">Small Establishment Checklist</div>
                   {[
