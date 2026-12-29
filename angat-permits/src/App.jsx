@@ -499,10 +499,22 @@ export default function App() {
     if (!sectionsHtml) return;
 
     const title = `Angat Permit Logs — ${logDeptFilter === 'ALL' ? 'All Departments (Per Page)' : logDeptFilter}`;
-    const win = window.open('', '_blank', 'width=1000,height=700');
-    if (!win) return;
+        const existingFrame = document.getElementById('pdf-print-frame');
+    if (existingFrame) existingFrame.remove();
 
-    win.document.write(`
+    const iframe = document.createElement('iframe');
+    iframe.id = 'pdf-print-frame';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`
       <!DOCTYPE html>
       <html>
         <head>
@@ -522,11 +534,13 @@ export default function App() {
         <body>${sectionsHtml}</body>
       </html>
     `);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 250);
-  };
+    doc.close();
 
+    iframe.onload = () => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    };
+  };
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
