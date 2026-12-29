@@ -1259,14 +1259,14 @@ export default function App() {
             </div>
           </div>
 
-          {/* Small Establishment Checklist (Compressed) */}
-          <div className="mt-3.5">
+                   {/* Small Establishment Checklist (Nilapit ang checkboxes sa text) */}
+          <div className="mt-3.5 max-w-[85%]">
             <div className="flex justify-between items-end mb-1">
               <div className="font-bold text-[9.5px]">
                 <span className="text-[#2B5B26] italic">MENRO COMPLIANCE</span>{' '}
                 <span className="italic">(FOR SMALL ESTABLISHMENT/BUSINESS/STORE)</span>
               </div>
-              <div className="flex gap-8 pr-6 font-bold text-[9px]">
+              <div className="flex gap-8 pr-1 font-bold text-[9px]">
                 <span>COMPLIED</span>
                 <span>NO</span>
               </div>
@@ -1279,12 +1279,12 @@ export default function App() {
                 { key: 'check3', num: 3, text: 'CLEANLINESS OF STORE AREA ANYTIME OF THE DAY', note: '' },
                 { key: 'check4', num: 4, text: 'HYGIENIC SEPTIC TANK', note: '' },
               ].map((item) => (
-                <div key={item.key} className="flex items-center justify-between pr-8">
+                <div key={item.key} className="flex items-center justify-between pr-2">
                   <div className="font-bold leading-tight">
                     {item.num} &nbsp; {item.text}{' '}
                     {item.note && <span className="text-[#2B5B26] italic">{item.note}</span>}
                   </div>
-                  <div className="flex gap-12 items-center">
+                  <div className="flex gap-11 items-center">
                     <div className="w-3.5 h-3.5 border border-black flex items-center justify-center font-bold text-[10px]">
                       {menro[item.key] === 'complied' ? '✓' : ''}
                     </div>
@@ -1296,7 +1296,7 @@ export default function App() {
               ))}
             </div>
 
-            <div className="mt-2 pl-6 flex items-end gap-2 max-w-[85%] text-[9px] tabular-nums">
+            <div className="mt-2 pl-6 flex items-end gap-2 w-full text-[9px] tabular-nums">
               <span className="font-bold shrink-0">DATE OF DESLUDGING OF SEPTIC TANK (latest):</span>
               <span className="flex-1 border-b border-black px-2 font-normal min-h-[14px] leading-tight">
                 {formatDisplayDate(menro.desludgingDate)}
