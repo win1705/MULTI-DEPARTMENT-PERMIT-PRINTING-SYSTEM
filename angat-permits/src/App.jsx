@@ -298,7 +298,7 @@ export default function App() {
     setDeleteTarget(null);
   };
 
-  // Export to Excel (.xlsx) with separate sheets per department
+    // Export to Excel (.xlsx) — respects selected department filter
   const handleExportExcel = () => {
     if (recentLogs.length === 0) return;
 
@@ -385,12 +385,28 @@ export default function App() {
       });
 
     const wb = XLSX.utils.book_new();
+    const todayStr = new Date().toISOString().slice(0, 10);
 
-    // Sheet 1: All Logs
+    // Kapag may specific department na napili (ex. MENRO), yun lang ang i-export
+    if (logDeptFilter !== 'ALL') {
+      const deptLogs = dateAndSearchFiltered.filter((log) =>
+        (log.departments || '').toUpperCase().includes(logDeptFilter)
+      );
+      if (deptLogs.length === 0) return;
+
+      const rows =
+        logDeptFilter === 'MENRO' ? mapMenroRows(deptLogs) : mapRows(deptLogs);
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, logDeptFilter);
+      XLSX.writeFile(wb, `angat-permit-logs-${logDeptFilter}-${logFilter}-${todayStr}.xlsx`);
+      return;
+    }
+
+    // Kapag ALL, i-export ang ALL + hiwalay na sheet bawat department
     const wsAll = XLSX.utils.json_to_sheet(mapRows(dateAndSearchFiltered));
     XLSX.utils.book_append_sheet(wb, wsAll, 'ALL');
 
-    // Sheets per department
     ['MPDO', 'MHO', 'OME', 'MENRO'].forEach((dept) => {
       const deptLogs = dateAndSearchFiltered.filter((log) =>
         (log.departments || '').toUpperCase().includes(dept)
@@ -406,7 +422,6 @@ export default function App() {
       XLSX.utils.book_append_sheet(wb, ws, dept);
     });
 
-    const todayStr = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(wb, `angat-permit-logs-${logFilter}-${todayStr}.xlsx`);
   };
 
@@ -1418,13 +1433,15 @@ export default function App() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+                    <button
             onClick={handleExportExcel}
-            disabled={recentLogs.length === 0}
+            disabled={filteredLogs.length === 0}
             className="flex items-center gap-2 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            Export Excel (Per Dept Sheet)
+            {logDeptFilter === 'ALL'
+              ? 'Export Excel (Per Dept Sheet)'
+              : `Export Excel (${logDeptFilter})`}
           </button>
 
           <button
