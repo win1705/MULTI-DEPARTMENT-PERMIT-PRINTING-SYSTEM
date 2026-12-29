@@ -1391,10 +1391,10 @@ export default function App() {
           </p>
         </div>
 
-        {/* Signatures */}
+               {/* Signatures */}
         <div className="mt-10 grid grid-cols-2 gap-8 items-start pb-1">
           <div className="text-center mx-5">
-            <div className="text-[9px] mb-4">&nbsp;</div>
+            <div className="text-[9px] mb-6">&nbsp;</div>
             <div className="font-bold text-[11px] border-b border-black pb-0.5 min-h-[16px] leading-tight">
               {common.ownerName}
             </div>
@@ -1407,11 +1407,10 @@ export default function App() {
           </div>
 
           <div className="text-center mx-5">
-            <div className="text-[9px] text-left mb-4 text-gray-800">Verified by:</div>
-            <div className="font-bold text-[11px] border-b border-black pb-0.5 min-h-[16px] leading-tight">
-              {menro.menroOfficer}
-            </div>
+            <div className="text-[9px] text-left mb-6 text-gray-800">Verified by:</div>
+            <div className="min-h-[16px] pb-0.5 border-b border-black leading-tight">&nbsp;</div>
             <div className="pt-1 leading-tight">
+              <div className="font-bold text-[11px]">{menro.menroOfficer}</div>
               <div className="text-[9.5px] font-bold text-[#2B5B26]">MENRO</div>
             </div>
           </div>
