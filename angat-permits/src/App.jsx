@@ -1197,7 +1197,7 @@ export default function App() {
                 OFFICE OF THE MUNICIPAL ENVIRONMENT AND NATURAL RESOURCES
               </div>
               <div className="text-[9px] italic text-gray-800 tabular-nums">
-                Tel. No. (044) 792-3243 loc. 116
+                Tel. No. (044) 792-3243 loc. 116 | Email: menroangat@gmail.com | FB: MENRO Angat
               </div>
             </div>
             <SealPlaceholder label="MENRO" />
