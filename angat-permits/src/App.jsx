@@ -1155,7 +1155,7 @@ export default function App() {
     </div>
   );
 
-  // --- TEMPLATE 4: MENRO ---
+    // --- TEMPLATE 4: MENRO ---
   const renderMENRO = () => (
     <div
       className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto p-[13mm] text-[10.5px] flex flex-col justify-between print-page"
@@ -1198,7 +1198,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="mt-2 space-y-1.5 max-w-[85%] text-[10.5px] tabular-nums">
+        <div className="mt-2 space-y-1.5 w-full text-[10.5px] tabular-nums">
           {[
             ['Business Name:', common.businessName],
             ['Owner:', common.ownerName],
@@ -1209,7 +1209,7 @@ export default function App() {
             ['ECC/CNC:', menro.eccCnc],
           ].map(([label, val]) => (
             <div key={label} className="flex items-end gap-2">
-              <span className="w-32 text-right font-bold shrink-0">{label}</span>
+              <span className="w-44 text-left font-bold shrink-0">{label}</span>
               <span className="flex-1 border-b border-black px-1.5 font-normal min-h-[16px]">
                 {val}
               </span>
@@ -1222,7 +1222,7 @@ export default function App() {
             <span className="text-[#2B5B26] italic">MENRO COMPLIANCE:</span>{' '}
             <span className="italic">(FOR BIG ESTABLISHMENT/PIGGERY/POULTRY/FACTORY/CRUSHING PLANT/HOSPITAL/CLINIC)</span>
           </div>
-          <div className="mt-2 pl-6 space-y-2 text-[10px] tabular-nums">
+          <div className="mt-2 space-y-2 w-full text-[10px] tabular-nums">
             {[
               ['Wastewater Discharge Permit:', menro.wastewaterPermit, menro.wastewaterValidUntil],
               ['Pollution Control Officer:', menro.pco, menro.pcoValidUntil],
@@ -1231,13 +1231,13 @@ export default function App() {
               ['License to Operate:', menro.licenseToOperate, menro.licenseToOperateValidUntil],
             ].map(([label, val, valid]) => (
               <div key={label} className="space-y-1">
-                <div className="flex items-end gap-2 max-w-[75%]">
-                  <span className="font-bold shrink-0">{label}</span>
-                  <span className="flex-1 border-b border-gray-500 px-1 min-h-[14px]">{val}</span>
+                <div className="flex items-end gap-2">
+                  <span className="w-44 text-left font-bold shrink-0">{label}</span>
+                  <span className="flex-1 border-b border-gray-500 px-1.5 min-h-[14px]">{val}</span>
                 </div>
-                <div className="flex items-end gap-2 max-w-[55%] pl-4">
-                  <span className="font-bold shrink-0">Valid Until:</span>
-                  <span className="flex-1 border-b border-gray-500 px-1 min-h-[14px]">
+                <div className="flex items-end gap-2">
+                  <span className="w-44 text-left font-bold shrink-0">Valid Until:</span>
+                  <span className="flex-1 border-b border-gray-500 px-1.5 min-h-[14px]">
                     {formatDisplayDate(valid)}
                   </span>
                 </div>
@@ -1252,7 +1252,7 @@ export default function App() {
               <span className="text-[#2B5B26] italic">MENRO COMPLIANCE</span>{' '}
               <span className="italic">(FOR SMALL ESTABLISHMENT/BUSINESS/STORE)</span>
             </div>
-            <div className="flex gap-8 pr-6 font-bold text-[9.5px]">
+            <div className="flex gap-8 pr-8 font-bold text-[9.5px]">
               <span>COMPLIED</span>
               <span>NO</span>
             </div>
@@ -1297,8 +1297,8 @@ export default function App() {
 
       <div className="mt-8 grid grid-cols-2 gap-8 items-end pb-2">
         <div className="text-center">
-          <div className="font-bold text-[11.5px] border-t border-black pt-1 mx-6 min-h-[20px]">
-            {common.ownerName || '______________________'}
+          <div className="font-bold text-[11.5px] border-t border-black pt-1 mx-6 min-h-[7.5px]">
+            
           </div>
           <div className="text-[9px] text-[#2B5B26] font-semibold">PRINTED NAME &amp; SIGNATURE</div>
           <div className="text-[10.5px] font-bold text-[#2B5B26]">OWNER</div>
