@@ -1348,7 +1348,7 @@ export default function App() {
                 <span className="text-[#2B5B26] italic">MENRO COMPLIANCE</span>{' '}
                 <span className="italic">(FOR SMALL ESTABLISHMENT/BUSINESS/STORE)</span>
               </div>
-              <div className="flex gap-8 pr-1 font-bold text-[9px]">
+              <div className="flex gap-6.5 pr-2 font-bold text-[9px]">
                 <span>COMPLIED</span>
                 <span>NO</span>
               </div>
