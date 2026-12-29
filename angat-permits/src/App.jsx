@@ -962,15 +962,18 @@ export default function App() {
           </div>
 
           <div className="mt-10 space-y-6 text-[13px]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
-            <div className="flex items-end gap-3">
-              <span className="shrink-0 text-gray-900">Issued to</span>
-              <div className="flex-1 text-center">
-                <div className="border-b-2 border-black font-bold text-[16px] pb-0.5 min-h-[26px]">
+                        <div>
+              <div className="flex items-end gap-3">
+                <span className="shrink-0 text-gray-900">Issued to</span>
+                <div className="flex-1 border-b-2 border-black text-center font-bold text-[16px] pb-0.5 min-h-[26px]">
                   {common.businessName || common.ownerName}
                 </div>
-                <div className="text-[11px] italic mt-1" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
-                  (Registered Name)
-                </div>
+              </div>
+              <div
+                className="text-[11px] italic mt-1 text-center pl-[68px]"
+                style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+              >
+                (Registered Name)
               </div>
             </div>
 
