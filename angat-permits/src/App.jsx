@@ -90,6 +90,14 @@ const INITIAL_MENRO = {
   menroOfficer: 'EVELIZA J. DE GUZMAN',
 };
 
+const getTodayISO = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const EMPTY_COMMON = {
   businessName: '',
   ownerName: '',
@@ -99,7 +107,7 @@ const EMPTY_COMMON = {
   orNo: '',
   amount: '',
   datePaid: '',
-  dateIssued: '',
+  dateIssued: getTodayISO(),
 };
 
 const formatDisplayDate = (isoDate) => {
@@ -135,7 +143,7 @@ const SealPlaceholder = ({ label }) => {
 };
 
 export default function App() {
-   const [common, setCommon] = useState(EMPTY_COMMON);
+  const [common, setCommon] = useState(EMPTY_COMMON);
   const [mpdo, setMpdo] = useState({
     ...INITIAL_MPDO,
     lcDecisionNo: '',
@@ -185,6 +193,13 @@ export default function App() {
     ome: false,
     menro: false,
   });
+
+  // Helper: Show only the active department section (or selected ones in All Selected tab)
+  const shouldShowSection = (deptId) => {
+    if (activeTab === 'all') return selectedPermits[deptId];
+    if (activeTab === 'logs') return false;
+    return activeTab === deptId;
+  };
 
   // Masterlist Autofill States
   const [searchQuery, setSearchQuery] = useState('');
@@ -356,7 +371,7 @@ export default function App() {
     XLSX.writeFile(wb, `angat-permit-logs-${logFilter}-${todayStr}.xlsx`);
   };
 
-    // Export to PDF — separate page per department (landscape)
+  // Export to PDF — separate page per department (landscape)
   const handleExportPDF = () => {
     if (filteredLogs.length === 0) return;
 
@@ -371,8 +386,6 @@ export default function App() {
 
     const generatedAt = new Date().toLocaleString('en-PH');
 
-    // Kung ALL ang filter, i-group per department (MPDO, MHO, OME, MENRO).
-    // Kung specific dept lang ang napili, yun lang ang gagawan ng page.
     const targetDepts =
       logDeptFilter === 'ALL'
         ? ['MPDO', 'MHO', 'OME', 'MENRO']
@@ -536,7 +549,17 @@ export default function App() {
   };
 
   const toggleSection = (key) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+    setOpenSections((prev) => {
+      const isCurrentlyOpen = prev[key];
+      return {
+        common: false,
+        mpdo: false,
+        mho: false,
+        ome: false,
+        menro: false,
+        [key]: !isCurrentlyOpen,
+      };
+    });
   };
 
   const toggleSelectedPermit = (key) => {
@@ -600,7 +623,6 @@ export default function App() {
     setEditingLogId(log.id);
     setOpenSections((prev) => ({ ...prev, common: true }));
 
-    // Lipat pabalik sa permit view kung galing sa Recent Logs tab
     const firstDept = (log.departments || '').split(',')[0].trim().toLowerCase();
     if (['mpdo', 'mho', 'ome', 'menro'].includes(firstDept)) {
       setActiveTab(firstDept);
@@ -634,7 +656,6 @@ export default function App() {
         };
 
         if (editingLogId) {
-          // UPDATE existing record
           const { data, error } = await supabase
             .from('permit_logs')
             .update(payload)
@@ -656,7 +677,6 @@ export default function App() {
             setEditingLogId(null);
           }
         } else {
-          // SAVE new record
           const { data, error } = await supabase
             .from('permit_logs')
             .insert([payload])
@@ -1156,14 +1176,15 @@ export default function App() {
     </div>
   );
 
-     // --- TEMPLATE 4: MENRO ---
+  // --- TEMPLATE 4: MENRO ---
   const renderMENRO = () => (
     <div
       className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto p-[15mm] text-[10px] print-page"
       style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
     >
       {/* One-line green border sa buong page */}
-      <div className="border-[3px] border-[#2B5B26] h-full w-full p-[6mm] flex flex-col">
+      <div className="relative overflow-hidden border-[3px] border-[#2B5B26] h-full w-full p-[6mm] flex flex-col">
+
         <div>
           {/* Header */}
           <div className="flex items-center justify-between gap-2">
@@ -1259,7 +1280,7 @@ export default function App() {
             </div>
           </div>
 
-                   {/* Small Establishment Checklist (Nilapit ang checkboxes sa text) */}
+          {/* Small Establishment Checklist (Nilapit ang checkboxes sa text) */}
           <div className="mt-3.5 max-w-[85%]">
             <div className="flex justify-between items-end mb-1">
               <div className="font-bold text-[9.5px]">
@@ -1309,7 +1330,7 @@ export default function App() {
           </p>
         </div>
 
-                  {/* Signatures (Pantay ang line + dikit sa label kapag blanko) */}
+        {/* Signatures (Pantay ang line + dikit sa label kapag blanko) */}
         <div className="mt-10 grid grid-cols-2 gap-8 items-start pb-1">
           <div className="text-center">
             <div className="text-[9px] mb-4">&nbsp;</div>
@@ -1330,11 +1351,9 @@ export default function App() {
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );
-
 
   // --- DEDICATED RECENT LOGS PAGE ---
   const renderLogsPage = () => (
@@ -1574,7 +1593,7 @@ export default function App() {
 
       {/* SIDEBAR: Clean Light Mode Single Entry Form */}
       <aside className="no-print w-full lg:w-[400px] xl:w-[430px] bg-white border-r border-slate-200 flex flex-col lg:h-screen lg:sticky lg:top-0 overflow-hidden shrink-0 shadow-sm">
-              {/* Sidebar Header */}
+        {/* Sidebar Header */}
         <div className="p-4 border-b border-slate-200 bg-slate-50">
           <div className="flex items-center justify-between gap-2">
             {/* Logos + Title sa iisang row */}
@@ -1618,7 +1637,6 @@ export default function App() {
               <RotateCcw className="w-4 h-4" />
             </button>
           </div>
-
 
           {/* Editing Mode Indicator Banner */}
           {editingLogId && (
@@ -1797,339 +1815,349 @@ export default function App() {
           </div>
 
           {/* MPDO Specific */}
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
-            <button
-              onClick={() => toggleSection('mpdo')}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-sky-700 hover:bg-slate-50 transition"
-            >
-              <span className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5" /> MPDO — Locational Clearance</span>
-              {openSections.mpdo ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </button>
-            {openSections.mpdo && (
-              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
-                <div className="grid grid-cols-2 gap-2.5">
+          {shouldShowSection('mpdo') && (
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+              <button
+                onClick={() => toggleSection('mpdo')}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-sky-700 hover:bg-slate-50 transition"
+              >
+                <span className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5" /> MPDO — Locational Clearance</span>
+                {openSections.mpdo ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              </button>
+              {openSections.mpdo && (
+                <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">LC Decision No.</label>
+                      <input
+                        type="text"
+                        value={mpdo.lcDecisionNo}
+                        onChange={(e) => setMpdo({ ...mpdo, lcDecisionNo: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Series Of</label>
+                      <input
+                        type="text"
+                        value={mpdo.seriesOf}
+                        onChange={(e) => setMpdo({ ...mpdo, seriesOf: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">TCT / ARP No.</label>
+                      <input
+                        type="text"
+                        value={mpdo.tctArpNo}
+                        onChange={(e) => setMpdo({ ...mpdo, tctArpNo: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">ZC No.</label>
+                      <input
+                        type="text"
+                        value={mpdo.zcNo}
+                        onChange={(e) => setMpdo({ ...mpdo, zcNo: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Land Area (SQ. M.)</label>
+                      <input
+                        type="text"
+                        value={mpdo.landArea}
+                        onChange={(e) => setMpdo({ ...mpdo, landArea: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Building Area (SQ. M.)</label>
+                      <input
+                        type="text"
+                        value={mpdo.buildingArea}
+                        onChange={(e) => setMpdo({ ...mpdo, buildingArea: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                  </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">LC Decision No.</label>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Right Over Land</label>
                     <input
                       type="text"
-                      value={mpdo.lcDecisionNo}
-                      onChange={(e) => setMpdo({ ...mpdo, lcDecisionNo: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      value={mpdo.rightOverLand}
+                      onChange={(e) => setMpdo({ ...mpdo, rightOverLand: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Series Of</label>
-                    <input
-                      type="text"
-                      value={mpdo.seriesOf}
-                      onChange={(e) => setMpdo({ ...mpdo, seriesOf: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Evaluation of Facts</label>
+                    <textarea
+                      rows={3}
+                      value={mpdo.evaluationOfFacts}
+                      onChange={(e) => setMpdo({ ...mpdo, evaluationOfFacts: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">TCT / ARP No.</label>
-                    <input
-                      type="text"
-                      value={mpdo.tctArpNo}
-                      onChange={(e) => setMpdo({ ...mpdo, tctArpNo: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">ZC No.</label>
-                    <input
-                      type="text"
-                      value={mpdo.zcNo}
-                      onChange={(e) => setMpdo({ ...mpdo, zcNo: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Land Area (SQ. M.)</label>
-                    <input
-                      type="text"
-                      value={mpdo.landArea}
-                      onChange={(e) => setMpdo({ ...mpdo, landArea: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Building Area (SQ. M.)</label>
-                    <input
-                      type="text"
-                      value={mpdo.buildingArea}
-                      onChange={(e) => setMpdo({ ...mpdo, buildingArea: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Right Over Land</label>
-                  <input
-                    type="text"
-                    value={mpdo.rightOverLand}
-                    onChange={(e) => setMpdo({ ...mpdo, rightOverLand: e.target.value })}
-                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Evaluation of Facts</label>
-                  <textarea
-                    rows={3}
-                    value={mpdo.evaluationOfFacts}
-                    onChange={(e) => setMpdo({ ...mpdo, evaluationOfFacts: e.target.value })}
-                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* MHO Specific */}
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
-            <button
-              onClick={() => toggleSection('mho')}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-emerald-700 hover:bg-slate-50 transition"
-            >
-              <span className="flex items-center gap-2"><HeartPulse className="w-3.5 h-3.5" /> MHO — Sanitary Permit</span>
-              {openSections.mho ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </button>
-            {openSections.mho && (
-              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Sanitary Permit No.</label>
-                  <input
-                    type="text"
-                    value={mho.sanitaryPermitNo}
-                    onChange={(e) => setMho({ ...mho, sanitaryPermitNo: e.target.value })}
-                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                  />
+          {shouldShowSection('mho') && (
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+              <button
+                onClick={() => toggleSection('mho')}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-emerald-700 hover:bg-slate-50 transition"
+              >
+                <span className="flex items-center gap-2"><HeartPulse className="w-3.5 h-3.5" /> MHO — Sanitary Permit</span>
+                {openSections.mho ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              </button>
+              {openSections.mho && (
+                <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Sanitary Permit No.</label>
+                    <input
+                      type="text"
+                      value={mho.sanitaryPermitNo}
+                      onChange={(e) => setMho({ ...mho, sanitaryPermitNo: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Date of Expiration</label>
+                    <input
+                      type="text"
+                      value={mho.expirationDate}
+                      onChange={(e) => setMho({ ...mho, expirationDate: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Date of Expiration</label>
-                  <input
-                    type="text"
-                    value={mho.expirationDate}
-                    onChange={(e) => setMho({ ...mho, expirationDate: e.target.value })}
-                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* OME Specific */}
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
-            <button
-              onClick={() => toggleSection('ome')}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-indigo-800 hover:bg-slate-50 transition"
-            >
-              <span className="flex items-center gap-2"><ChartNoAxesCombined className="w-3.5 h-3.5" /> OME — Annual Inspection</span>
-              {openSections.ome ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </button>
-            {openSections.ome && (
-              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Certificate No.</label>
-                    <input
-                      type="text"
-                      value={ome.certificateNo}
-                      onChange={(e) => setOme({ ...ome, certificateNo: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                    />
+          {shouldShowSection('ome') && (
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+              <button
+                onClick={() => toggleSection('ome')}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-indigo-800 hover:bg-slate-50 transition"
+              >
+                <span className="flex items-center gap-2"><ChartNoAxesCombined className="w-3.5 h-3.5" /> OME — Annual Inspection</span>
+                {openSections.ome ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              </button>
+              {openSections.ome && (
+                <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Certificate No.</label>
+                      <input
+                        type="text"
+                        value={ome.certificateNo}
+                        onChange={(e) => setOme({ ...ome, certificateNo: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Fee Paid (₱)</label>
+                      <input
+                        type="text"
+                        value={ome.feePaid}
+                        onChange={(e) => setOme({ ...ome, feePaid: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Fee Paid (₱)</label>
-                    <input
-                      type="text"
-                      value={ome.feePaid}
-                      onChange={(e) => setOme({ ...ome, feePaid: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                    />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Character of Occupancy</label>
+                      <input
+                        type="text"
+                        value={ome.characterOfOccupancy}
+                        onChange={(e) => setOme({ ...ome, characterOfOccupancy: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Group</label>
+                      <input
+                        type="text"
+                        value={ome.group}
+                        onChange={(e) => setOme({ ...ome, group: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Cert. of Occupancy No.</label>
+                      <input
+                        type="text"
+                        value={ome.occupancyCertNo}
+                        onChange={(e) => setOme({ ...ome, occupancyCertNo: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Occupancy Date</label>
+                      <input
+                        type="date"
+                        value={ome.occupancyDateIssued}
+                        onChange={(e) => setOme({ ...ome, occupancyDateIssued: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Character of Occupancy</label>
-                    <input
-                      type="text"
-                      value={ome.characterOfOccupancy}
-                      onChange={(e) => setOme({ ...ome, characterOfOccupancy: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Group</label>
-                    <input
-                      type="text"
-                      value={ome.group}
-                      onChange={(e) => setOme({ ...ome, group: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Cert. of Occupancy No.</label>
-                    <input
-                      type="text"
-                      value={ome.occupancyCertNo}
-                      onChange={(e) => setOme({ ...ome, occupancyCertNo: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Occupancy Date</label>
-                    <input
-                      type="date"
-                      value={ome.occupancyDateIssued}
-                      onChange={(e) => setOme({ ...ome, occupancyDateIssued: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* MENRO Specific */}
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
-            <button
-              onClick={() => toggleSection('menro')}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-green-800 hover:bg-slate-50 transition"
-            >
-              <span className="flex items-center gap-2"><Leaf className="w-3.5 h-3.5" /> MENRO — Environmental Clearance</span>
-              {openSections.menro ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </button>
-            {openSections.menro && (
-              <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
-                <div className="grid grid-cols-2 gap-2.5">
+          {shouldShowSection('menro') && (
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-xs">
+              <button
+                onClick={() => toggleSection('menro')}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-green-800 hover:bg-slate-50 transition"
+              >
+                <span className="flex items-center gap-2"><Leaf className="w-3.5 h-3.5" /> MENRO — Environmental Clearance</span>
+                {openSections.menro ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              </button>
+              {openSections.menro && (
+                <div className="p-3.5 pt-2 space-y-2.5 border-t border-slate-200">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Series No.</label>
+                      <input
+                        type="text"
+                        value={menro.seriesNo}
+                        onChange={(e) => setMenro({ ...menro, seriesNo: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">ECC / CNC</label>
+                      <input
+                        type="text"
+                        value={menro.eccCnc}
+                        onChange={(e) => setMenro({ ...menro, eccCnc: e.target.value })}
+                        className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
+                      />
+                    </div>
+                  </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Series No.</label>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Date of Desludging (Latest)</label>
                     <input
-                      type="text"
-                      value={menro.seriesNo}
-                      onChange={(e) => setMenro({ ...menro, seriesNo: e.target.value })}
+                      type="date"
+                      value={menro.desludgingDate}
+                      onChange={(e) => setMenro({ ...menro, desludgingDate: e.target.value })}
                       className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
                     />
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">ECC / CNC</label>
-                    <input
-                      type="text"
-                      value={menro.eccCnc}
-                      onChange={(e) => setMenro({ ...menro, eccCnc: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">Date of Desludging (Latest)</label>
-                  <input
-                    type="date"
-                    value={menro.desludgingDate}
-                    onChange={(e) => setMenro({ ...menro, desludgingDate: e.target.value })}
-                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-900 tabular-nums"
-                  />
-                </div>
-                                {/* Big Establishment Toggle */}
-                <label className="flex items-start gap-2 pt-1 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={menro.isBigEstablishment}
-                    onChange={(e) =>
-                      setMenro({ ...menro, isBigEstablishment: e.target.checked })
-                    }
-                    className="mt-0.5 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-                  />
-                  <span className="text-[11px] font-semibold text-slate-700 leading-tight">
-                    Big Establishment{' '}
-                    <span className="font-normal text-slate-500">
-                      (Piggery / Poultry / Factory / Crushing Plant / Hospital / Clinic)
-                    </span>
-                  </span>
-                </label>
 
-                {menro.isBigEstablishment && (
-                  <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-md space-y-2.5">
+                  {/* Big Establishment Toggle */}
+                  <label className="flex items-start gap-2 pt-1 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={menro.isBigEstablishment}
+                      onChange={(e) =>
+                        setMenro({ ...menro, isBigEstablishment: e.target.checked })
+                      }
+                      className="mt-0.5 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                    />
+                    <span className="text-[11px] font-semibold text-slate-700 leading-tight">
+                      Big Establishment{' '}
+                      <span className="font-normal text-slate-500">
+                        (Piggery / Poultry / Factory / Crushing Plant / Hospital / Clinic)
+                      </span>
+                    </span>
+                  </label>
+
+                  {menro.isBigEstablishment && (
+                    <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-md space-y-2.5">
+                      {[
+                        ['Wastewater Discharge Permit', 'wastewaterPermit', 'wastewaterValidUntil'],
+                        ['Pollution Control Officer', 'pco', 'pcoValidUntil'],
+                        ['Permit to Operate', 'permitToOperate', 'permitToOperateValidUntil'],
+                        ['HazWasteGenID', 'hazWasteGenId', 'hazWasteValidUntil'],
+                        ['License to Operate', 'licenseToOperate', 'licenseToOperateValidUntil'],
+                      ].map(([title, key, validKey]) => (
+                        <div key={key} className="space-y-1">
+                          <label className="block text-[10.5px] font-semibold text-slate-700">
+                            {title}
+                          </label>
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              placeholder="Permit / ID / Name"
+                              value={menro[key]}
+                              onChange={(e) =>
+                                setMenro({ ...menro, [key]: e.target.value })
+                              }
+                              className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] text-slate-900"
+                            />
+                            <input
+                              type="date"
+                              title="Valid Until"
+                              value={menro[validKey]}
+                              onChange={(e) =>
+                                setMenro({ ...menro, [validKey]: e.target.value })
+                              }
+                              className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] text-slate-900 tabular-nums"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="pt-1">
+                    <div className="text-[11px] text-slate-600 font-semibold mb-1.5">Small Establishment Checklist</div>
                     {[
-                      ['Wastewater Discharge Permit', 'wastewaterPermit', 'wastewaterValidUntil'],
-                      ['Pollution Control Officer', 'pco', 'pcoValidUntil'],
-                      ['Permit to Operate', 'permitToOperate', 'permitToOperateValidUntil'],
-                      ['HazWasteGenID', 'hazWasteGenId', 'hazWasteValidUntil'],
-                      ['License to Operate', 'licenseToOperate', 'licenseToOperateValidUntil'],
-                    ].map(([title, key, validKey]) => (
-                      <div key={key} className="space-y-1">
-                        <label className="block text-[10.5px] font-semibold text-slate-700">
-                          {title}
-                        </label>
-                        <div className="grid grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            placeholder="Permit / ID / Name"
-                            value={menro[key]}
-                            onChange={(e) =>
-                              setMenro({ ...menro, [key]: e.target.value })
-                            }
-                            className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] text-slate-900"
-                          />
-                          <input
-                            type="date"
-                            title="Valid Until"
-                            value={menro[validKey]}
-                            onChange={(e) =>
-                              setMenro({ ...menro, [validKey]: e.target.value })
-                            }
-                            className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] text-slate-900 tabular-nums"
-                          />
+                      ['check1', '1. Segregation at Source'],
+                      ['check2', '2. Two Container Bins'],
+                      ['check3', '3. Cleanliness of Store Area'],
+                      ['check4', '4. Hygienic Septic Tank'],
+                    ].map(([k, lbl]) => (
+                      <div key={k} className="flex items-center justify-between text-[11px] py-1">
+                        <span className="text-slate-700">{lbl}</span>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setMenro({ ...menro, [k]: menro[k] === 'complied' ? '' : 'complied' })}
+                            className={`px-2 py-0.5 rounded text-[10px] font-semibold transition border ${
+                              menro[k] === 'complied'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                            }`}
+                          >
+                            YES
+                          </button>
+                          <button
+                            onClick={() => setMenro({ ...menro, [k]: menro[k] === 'no' ? '' : 'no' })}
+                            className={`px-2 py-0.5 rounded text-[10px] font-semibold transition border ${
+                              menro[k] === 'no'
+                                ? 'bg-red-600 text-white border-red-600'
+                                : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                            }`}
+                          >
+                            NO
+                          </button>
                         </div>
                       </div>
                     ))}
                   </div>
-                )}
-                <div className="pt-1">
-                  <div className="text-[11px] text-slate-600 font-semibold mb-1.5">Small Establishment Checklist</div>
-                  {[
-                    ['check1', '1. Segregation at Source'],
-                    ['check2', '2. Two Container Bins'],
-                    ['check3', '3. Cleanliness of Store Area'],
-                    ['check4', '4. Hygienic Septic Tank'],
-                  ].map(([k, lbl]) => (
-                    <div key={k} className="flex items-center justify-between text-[11px] py-1">
-                      <span className="text-slate-700">{lbl}</span>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => setMenro({ ...menro, [k]: menro[k] === 'complied' ? '' : 'complied' })}
-                          className={`px-2 py-0.5 rounded text-[10px] font-semibold transition border ${
-                            menro[k] === 'complied'
-                              ? 'bg-emerald-600 text-white border-emerald-600'
-                              : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
-                          }`}
-                        >
-                          YES
-                        </button>
-                        <button
-                          onClick={() => setMenro({ ...menro, [k]: menro[k] === 'no' ? '' : 'no' })}
-                          className={`px-2 py-0.5 rounded text-[10px] font-semibold transition border ${
-                            menro[k] === 'no'
-                              ? 'bg-red-600 text-white border-red-600'
-                              : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
-                          }`}
-                        >
-                          NO
-                        </button>
-                      </div>
-                    </div>
-                  ))}
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </aside>
 
@@ -2145,7 +2173,17 @@ export default function App() {
               return (
                 <div key={dept.id} className="flex items-center">
                   <button
-                    onClick={() => setActiveTab(dept.id)}
+                    onClick={() => {
+                      setActiveTab(dept.id);
+                      setOpenSections({
+                        common: false,
+                        mpdo: false,
+                        mho: false,
+                        ome: false,
+                        menro: false,
+                        [dept.id]: true,
+                      });
+                    }}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-l-md text-xs font-semibold transition border cursor-pointer ${
                       isActive
                         ? 'bg-slate-900 text-white border-slate-900'
