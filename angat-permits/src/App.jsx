@@ -1227,15 +1227,23 @@ export default function App() {
           </div>
         </div>
 
-        <div className="mt-8">
+                <div className="mt-8">
           <div className="flex justify-end pr-4">
-            <div className="text-center w-64">
-              <div className="border-t border-black pt-1 font-bold text-[12px]">
+            <div className="relative text-center w-64 pt-10">
+              <img
+                src="/ome-signature.png"
+                alt="Municipal Engineer Signature"
+                className="w-40 h-auto mx-auto absolute -top-4 left-1/2 -translate-x-1/2 pointer-events-none mix-blend-multiply select-none"
+              />
+              <div className="relative z-10 border-t border-black pt-1 font-bold text-[12px]">
                 {ome.buildingOfficial}
               </div>
-              <div className="text-[10px] tracking-wide uppercase">MUNICIPAL ENGINEER</div>
+              <div className="relative z-10 text-[10px] tracking-wide uppercase">
+                MUNICIPAL ENGINEER
+              </div>
             </div>
           </div>
+
 
           <div className="mt-8 text-[9.5px] text-gray-900 leading-snug">
             <div className="font-bold mb-1">Note:</div>
