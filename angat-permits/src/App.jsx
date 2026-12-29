@@ -61,8 +61,8 @@ const INITIAL_MHO = {
 const INITIAL_OME = {
   certificateNo: 'CAI-2027-0001',
   feePaid: '500.00',
-  characterOfOccupancy: 'Mercantile / Baking',
-  group: 'Group E',
+  characterOfOccupancy: '',
+  group: '',
   occupancyCertNo: 'CO-2024-0192',
   occupancyDateIssued: '2024-06-15',
   buildingOfficial: 'JEROME T. DEL ROSARIO',
@@ -848,9 +848,9 @@ export default function App() {
           </div>
         </div>
 
-        <div className="mt-6 text-center">
-          <div className="text-[10px] text-left pl-[28%] mb-5 text-gray-800">Noted by:</div>
-          <div className="font-bold text-[11.5px]">{mpdo.mayorName}</div>
+        <div className="mt-6 text-center w-64 mx-auto">
+          <div className="text-[10px] text-left pl-[0%] mb-5 text-gray-800">Noted by:</div>
+          <div className="border-t border-black pt-1 font-bold text-[11px]">{mpdo.mayorName}</div>
           <div className="text-[10px] text-gray-800">Municipal Mayor</div>
         </div>
       </div>
