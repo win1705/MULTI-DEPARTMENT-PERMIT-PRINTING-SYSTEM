@@ -176,7 +176,6 @@ export default function App() {
     desludgingDate: '',
   });
 
-
   // 'mpdo' | 'mho' | 'ome' | 'menro' | 'all' | 'logs'
   const [activeTab, setActiveTab] = useState('mpdo');
   const [selectedPermits, setSelectedPermits] = useState({
@@ -348,6 +347,43 @@ export default function App() {
         'Date Issued': log.date_issued || '',
       }));
 
+    const mapMenroRows = (logs) =>
+      logs.map((log) => {
+        const m = log.menro_details || {};
+        return {
+          'Date Logged': new Date(log.created_at).toLocaleString('en-PH'),
+          'Series No.': m.seriesNo || '',
+          'O.R. No.': log.or_no || '',
+          Amount: log.amount || '',
+          'Business Name': log.business_name || '',
+          'Owner Name': log.owner_name || '',
+          Address: log.address || '',
+          'Contact No.': log.contact_no || '',
+          'Type of Business': log.type_of_business || '',
+          'Date Issued': log.date_issued || '',
+          'ECC / CNC': m.eccCnc || '',
+          'Establishment Type': m.isBigEstablishment
+            ? 'Big Establishment'
+            : 'Small Establishment',
+          'Wastewater Discharge Permit': m.wastewaterPermit || '',
+          'Wastewater Valid Until': m.wastewaterValidUntil || '',
+          'Pollution Control Officer (PCO)': m.pco || '',
+          'PCO Valid Until': m.pcoValidUntil || '',
+          'Permit to Operate': m.permitToOperate || '',
+          'Permit to Operate Valid Until': m.permitToOperateValidUntil || '',
+          HazWasteGenID: m.hazWasteGenId || '',
+          'HazWasteGenID Valid Until': m.hazWasteValidUntil || '',
+          'License to Operate': m.licenseToOperate || '',
+          'License to Operate Valid Until': m.licenseToOperateValidUntil || '',
+          '1. Segregation at Source': m.check1 || '',
+          '2. Two Container Bins': m.check2 || '',
+          '3. Cleanliness of Store Area': m.check3 || '',
+          '4. Hygienic Septic Tank': m.check4 || '',
+          'Date of Desludging (Latest)': m.desludgingDate || '',
+          'MENRO Officer': m.menroOfficer || '',
+        };
+      });
+
     const wb = XLSX.utils.book_new();
 
     // Sheet 1: All Logs
@@ -359,11 +395,14 @@ export default function App() {
       const deptLogs = dateAndSearchFiltered.filter((log) =>
         (log.departments || '').toUpperCase().includes(dept)
       );
-      const ws = XLSX.utils.json_to_sheet(
-        deptLogs.length > 0
-          ? mapRows(deptLogs)
-          : [{ Info: `No ${dept} records for selected filter` }]
-      );
+      const rows =
+        deptLogs.length === 0
+          ? [{ Info: `No ${dept} records for selected filter` }]
+          : dept === 'MENRO'
+          ? mapMenroRows(deptLogs)
+          : mapRows(deptLogs);
+
+      const ws = XLSX.utils.json_to_sheet(rows);
       XLSX.utils.book_append_sheet(wb, ws, dept);
     });
 
@@ -620,6 +659,9 @@ export default function App() {
       ...prev,
       characterOfOccupancy: log.type_of_business || prev.characterOfOccupancy,
     }));
+    if (log.menro_details) {
+      setMenro((prev) => ({ ...prev, ...log.menro_details }));
+    }
     setEditingLogId(log.id);
     setOpenSections((prev) => ({ ...prev, common: true }));
 
@@ -653,6 +695,7 @@ export default function App() {
           amount: common.amount,
           date_paid: common.datePaid,
           date_issued: common.dateIssued,
+          ...(printedDepts.includes('MENRO') ? { menro_details: menro } : {}),
         };
 
         if (editingLogId) {
