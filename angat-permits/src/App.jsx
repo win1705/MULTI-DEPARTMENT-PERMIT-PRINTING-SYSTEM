@@ -1156,165 +1156,185 @@ export default function App() {
     </div>
   );
 
-    // --- TEMPLATE 4: MENRO ---
+     // --- TEMPLATE 4: MENRO ---
   const renderMENRO = () => (
     <div
-      className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto p-[13mm] text-[10.5px] flex flex-col justify-between print-page"
+      className="a4-sheet bg-white text-black shadow-xl border border-slate-200 mx-auto p-[15mm] text-[10px] print-page"
       style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
     >
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <SealPlaceholder label="Angat Seal" />
-          <div className="text-center">
-            <div className="text-[10px] italic">Republic of the Philippines</div>
-            <div className="text-[10px] italic">Province of Bulacan</div>
-            <div className="text-[10px] italic">Municipality of Angat</div>
-            <div className="text-[12.5px] font-bold text-[#2B5B26] tracking-tight mt-0.5 uppercase">
-              OFFICE OF THE MUNICIPAL ENVIRONMENT AND NATURAL RESOURCES
+      {/* One-line green border sa buong page */}
+      <div className="border-[3px] border-[#2B5B26] h-full w-full p-[6mm] flex flex-col">
+        <div>
+          {/* Header */}
+          <div className="flex items-center justify-between gap-2">
+            <SealPlaceholder label="Angat Seal" />
+            <div className="text-center leading-tight">
+              <div className="text-[9.5px] italic">Republic of the Philippines</div>
+              <div className="text-[9.5px] italic">Province of Bulacan</div>
+              <div className="text-[9.5px] italic">Municipality of Angat</div>
+              <div className="text-[12px] font-bold text-[#2B5B26] tracking-tight mt-0.5 uppercase">
+                OFFICE OF THE MUNICIPAL ENVIRONMENT AND NATURAL RESOURCES
+              </div>
+              <div className="text-[9px] italic text-gray-800 tabular-nums">
+                Tel. No. (044) 792-3243 loc. 116
+              </div>
             </div>
-            <div className="text-[9.5px] italic text-gray-800 tabular-nums">Tel. No. (044) 792-3243 loc. 116</div>
+            <SealPlaceholder label="MENRO" />
           </div>
-          <SealPlaceholder label="MENRO" />
-        </div>
 
-        <div className="border-t-[3px] border-[#2B5B26] mt-2.5 mb-2" />
-        <div className="bg-[#2B5B26] text-white text-center font-bold text-[16px] py-1.5 tracking-wide rounded-[2px]">
-          Environmental Inspection Clearance
-        </div>
+          <div className="border-t-[2px] border-[#2B5B26] mt-2 mb-1.5" />
+          <div className="bg-[#2B5B26] text-white text-center font-bold text-[15px] py-1 tracking-wide rounded-[2px]">
+            Environmental Inspection Clearance
+          </div>
 
-        <div className="flex justify-end mt-2.5">
-          <div className="border border-black px-3 py-1.5 text-[9.5px] min-w-[185px] leading-snug tabular-nums">
-            <div className="flex justify-between gap-2">
-              <span className="font-semibold">SERIES NO.:</span>
-              <span className="font-bold">{menro.seriesNo || '—'}</span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="font-semibold">OR NO.:</span>
-              <span className="font-bold">{common.orNo || '—'}</span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="font-semibold">AMOUNT:</span>
-              <span className="font-bold">{common.amount || '0.00'}</span>
+          {/* Series / OR / Amount Box */}
+          <div className="flex justify-end mt-2">
+            <div className="border border-black px-2.5 py-1 text-[9.5px] min-w-[175px] leading-tight tabular-nums">
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold">SERIES NO.:</span>
+                <span className="font-bold">{menro.seriesNo || '—'}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold text-red-600">OR NO.:</span>
+                <span className="font-bold text-red-600">{common.orNo || '—'}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold">AMOUNT:</span>
+                <span className="font-bold">{common.amount || '0.00'}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="mt-2 space-y-1.5 w-full text-[10.5px] tabular-nums">
-          {[
-            ['Business Name:', common.businessName],
-            ['Owner:', common.ownerName],
-            ['Address:', common.address],
-            ['Contact No.:', common.contactNo],
-            ['Type of Business:', common.typeOfBusiness],
-            ['Date Issued:', formatDisplayDate(common.dateIssued)],
-            ['ECC/CNC:', menro.eccCnc],
-          ].map(([label, val]) => (
-            <div key={label} className="flex items-end gap-2">
-              <span className="w-44 text-left font-bold shrink-0">{label}</span>
-              <span className="flex-1 border-b border-black px-1.5 font-normal min-h-[16px]">
-                {val}
+          {/* Main Details (Compressed) */}
+          <div className="mt-1.5 space-y-1 w-full text-[10px] tabular-nums">
+            {[
+              ['Business Name:', common.businessName],
+              ['Owner:', common.ownerName],
+              ['Address:', common.address],
+              ['Contact No.:', common.contactNo],
+              ['Type of Business:', common.typeOfBusiness],
+              ['Date Issued:', formatDisplayDate(common.dateIssued)],
+              ['ECC/CNC:', menro.eccCnc],
+            ].map(([label, val]) => (
+              <div key={label} className="flex items-end gap-2">
+                <span className="w-44 text-left font-bold shrink-0">{label}</span>
+                <span className="flex-1 border-b border-black px-1.5 font-normal min-h-[14px] leading-tight">
+                  {val}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* Big Establishment Compliance (Compressed) */}
+          <div className="mt-3">
+            <div className="font-bold text-[9.5px] leading-tight">
+              <span className="text-[#2B5B26] italic">MENRO COMPLIANCE:</span>{' '}
+              <span className="italic">
+                (FOR BIG ESTABLISHMENT/PIGGERY/POULTRY/FACTORY/CRUSHING PLANT/HOSPITAL/CLINIC)
               </span>
             </div>
-          ))}
-        </div>
-
-        <div className="mt-4">
-          <div className="font-bold text-[10px]">
-            <span className="text-[#2B5B26] italic">MENRO COMPLIANCE:</span>{' '}
-            <span className="italic">(FOR BIG ESTABLISHMENT/PIGGERY/POULTRY/FACTORY/CRUSHING PLANT/HOSPITAL/CLINIC)</span>
-          </div>
-          <div className="mt-2 space-y-2 w-full text-[10px] tabular-nums">
-            {[
-              ['Wastewater Discharge Permit:', menro.wastewaterPermit, menro.wastewaterValidUntil],
-              ['Pollution Control Officer:', menro.pco, menro.pcoValidUntil],
-              ['Permit to Operate:', menro.permitToOperate, menro.permitToOperateValidUntil],
-              ['HazWasteGenID:', menro.hazWasteGenId, menro.hazWasteValidUntil],
-              ['License to Operate:', menro.licenseToOperate, menro.licenseToOperateValidUntil],
-            ].map(([label, val, valid]) => (
-              <div key={label} className="space-y-1">
-                <div className="flex items-end gap-2">
-                  <span className="w-44 text-left font-bold shrink-0">{label}</span>
-                  <span className="flex-1 border-b border-gray-500 px-1.5 min-h-[14px]">{val}</span>
+            <div className="mt-1.5 space-y-1 w-full text-[9.5px] tabular-nums">
+              {[
+                ['Wastewater Discharge Permit:', menro.wastewaterPermit, menro.wastewaterValidUntil],
+                ['Pollution Control Officer:', menro.pco, menro.pcoValidUntil],
+                ['Permit to Operate:', menro.permitToOperate, menro.permitToOperateValidUntil],
+                ['HazWasteGenID:', menro.hazWasteGenId, menro.hazWasteValidUntil],
+                ['License to Operate:', menro.licenseToOperate, menro.licenseToOperateValidUntil],
+              ].map(([label, val, valid]) => (
+                <div key={label} className="space-y-0.5">
+                  <div className="flex items-end gap-2">
+                    <span className="w-44 text-left font-bold shrink-0">{label}</span>
+                    <span className="flex-1 border-b border-gray-500 px-1.5 min-h-[13px] leading-tight">
+                      {val}
+                    </span>
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <span className="w-44 text-left font-bold shrink-0">Valid Until:</span>
+                    <span className="flex-1 border-b border-gray-500 px-1.5 min-h-[13px] leading-tight">
+                      {formatDisplayDate(valid)}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-end gap-2">
-                  <span className="w-44 text-left font-bold shrink-0">Valid Until:</span>
-                  <span className="flex-1 border-b border-gray-500 px-1.5 min-h-[14px]">
-                    {formatDisplayDate(valid)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <div className="flex justify-between items-end mb-1.5">
-            <div className="font-bold text-[10px]">
-              <span className="text-[#2B5B26] italic">MENRO COMPLIANCE</span>{' '}
-              <span className="italic">(FOR SMALL ESTABLISHMENT/BUSINESS/STORE)</span>
-            </div>
-            <div className="flex gap-8 pr-8 font-bold text-[9.5px]">
-              <span>COMPLIED</span>
-              <span>NO</span>
+              ))}
             </div>
           </div>
 
-          <div className="space-y-1.5 text-[9.5px] pl-2">
-            {[
-              { key: 'check1', num: 1, text: 'FOLLOWS SEGREGATION AT SOURCE', note: '(ORDINANCE NO. 2017-001)' },
-              { key: 'check2', num: 2, text: 'TWO CONTAINER BINS FOR BIO/NON-BIO/RECYCLABLE', note: '' },
-              { key: 'check3', num: 3, text: 'CLEANLINESS OF STORE AREA ANYTIME OF THE DAY', note: '' },
-              { key: 'check4', num: 4, text: 'HYGIENIC SEPTIC TANK', note: '' },
-            ].map((item) => (
-              <div key={item.key} className="flex items-center justify-between pr-8">
-                <div className="font-bold">
-                  {item.num} &nbsp; {item.text}{' '}
-                  {item.note && <span className="text-[#2B5B26] italic">{item.note}</span>}
-                </div>
-                <div className="flex gap-12 items-center">
-                  <div className="w-4 h-4 border border-black flex items-center justify-center font-bold text-[11px]">
-                    {menro[item.key] === 'complied' ? '✓' : ''}
-                  </div>
-                  <div className="w-4 h-4 border border-[#2B5B26] flex items-center justify-center font-bold text-[11px] text-[#2B5B26]">
-                    {menro[item.key] === 'no' ? '✓' : ''}
-                  </div>
-                </div>
+          {/* Small Establishment Checklist (Compressed) */}
+          <div className="mt-3.5">
+            <div className="flex justify-between items-end mb-1">
+              <div className="font-bold text-[9.5px]">
+                <span className="text-[#2B5B26] italic">MENRO COMPLIANCE</span>{' '}
+                <span className="italic">(FOR SMALL ESTABLISHMENT/BUSINESS/STORE)</span>
               </div>
-            ))}
+              <div className="flex gap-8 pr-6 font-bold text-[9px]">
+                <span>COMPLIED</span>
+                <span>NO</span>
+              </div>
+            </div>
+
+            <div className="space-y-1 text-[9px] pl-1">
+              {[
+                { key: 'check1', num: 1, text: 'FOLLOWS SEGREGATION AT SOURCE', note: '(ORDINANCE NO. 2017-001)' },
+                { key: 'check2', num: 2, text: 'TWO CONTAINER BINS FOR BIO/NON-BIO/RECYCLABLE', note: '' },
+                { key: 'check3', num: 3, text: 'CLEANLINESS OF STORE AREA ANYTIME OF THE DAY', note: '' },
+                { key: 'check4', num: 4, text: 'HYGIENIC SEPTIC TANK', note: '' },
+              ].map((item) => (
+                <div key={item.key} className="flex items-center justify-between pr-8">
+                  <div className="font-bold leading-tight">
+                    {item.num} &nbsp; {item.text}{' '}
+                    {item.note && <span className="text-[#2B5B26] italic">{item.note}</span>}
+                  </div>
+                  <div className="flex gap-12 items-center">
+                    <div className="w-3.5 h-3.5 border border-black flex items-center justify-center font-bold text-[10px]">
+                      {menro[item.key] === 'complied' ? '✓' : ''}
+                    </div>
+                    <div className="w-3.5 h-3.5 border border-[#2B5B26] flex items-center justify-center font-bold text-[10px] text-[#2B5B26]">
+                      {menro[item.key] === 'no' ? '✓' : ''}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-2 pl-6 flex items-end gap-2 max-w-[85%] text-[9px] tabular-nums">
+              <span className="font-bold shrink-0">DATE OF DESLUDGING OF SEPTIC TANK (latest):</span>
+              <span className="flex-1 border-b border-black px-2 font-normal min-h-[14px] leading-tight">
+                {formatDisplayDate(menro.desludgingDate)}
+              </span>
+            </div>
           </div>
 
-          <div className="mt-3 pl-10 flex items-end gap-2 max-w-[80%] text-[9.5px] tabular-nums">
-            <span className="font-bold shrink-0">DATE OF DESLUDGING OF SEPTIC TANK (latest):</span>
-            <span className="flex-1 border-b border-black px-2 font-normal min-h-[15px]">
-              {formatDisplayDate(menro.desludgingDate)}
-            </span>
+          <p className="mt-3 text-center italic text-[9.5px]">
+            I hereby certify that all information I have provided are true and correct, based on my knowledge.
+          </p>
+        </div>
+
+                  {/* Signatures (Pantay ang line + dikit sa label kapag blanko) */}
+        <div className="mt-10 grid grid-cols-2 gap-8 items-start pb-1">
+          <div className="text-center">
+            <div className="text-[9px] mb-4">&nbsp;</div>
+            <div className="font-bold text-[11px] border-t border-black pt-1 mx-5 leading-tight">
+              {common.ownerName && <div className="mb-0.5">{common.ownerName}</div>}
+              <div className="text-[8.5px] text-[#2B5B26] font-semibold">
+                PRINTED NAME &amp; SIGNATURE
+              </div>
+              <div className="text-[10px] font-bold text-[#2B5B26]">OWNER</div>
+            </div>
+          </div>
+
+          <div className="text-center">
+            <div className="text-[9px] text-left pl-5 mb-4 text-gray-800">Verified by:</div>
+            <div className="font-bold text-[11px] border-t border-black pt-1 mx-5 leading-tight">
+              <div className="mb-0.5">{menro.menroOfficer}</div>
+              <div className="text-[9.5px] font-bold text-[#2B5B26]">MENRO</div>
+            </div>
           </div>
         </div>
 
-        <p className="mt-5 text-center italic text-[10px]">
-          I hereby certify that all information I have provided are true and correct, based on my knowledge.
-        </p>
-      </div>
-
-      <div className="mt-8 grid grid-cols-2 gap-8 items-end pb-2">
-        <div className="text-center">
-          <div className="font-bold text-[11.5px] border-t border-black pt-1 mx-6 min-h-[7.5px]">
-            
-          </div>
-          <div className="text-[9px] text-[#2B5B26] font-semibold">PRINTED NAME &amp; SIGNATURE</div>
-          <div className="text-[10.5px] font-bold text-[#2B5B26]">OWNER</div>
-        </div>
-
-        <div className="text-center">
-          <div className="text-[9.5px] text-left pl-6 mb-5 text-gray-800">Verified by:</div>
-          <div className="font-bold text-[11.5px] border-t border-black pt-1 mx-6">
-            {menro.menroOfficer}
-          </div>
-          <div className="text-[10px] font-bold text-[#2B5B26]">MENRO</div>
-        </div>
       </div>
     </div>
   );
+
 
   // --- DEDICATED RECENT LOGS PAGE ---
   const renderLogsPage = () => (
